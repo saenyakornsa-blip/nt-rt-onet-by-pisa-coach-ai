@@ -56,6 +56,142 @@
       'เน้นการวิเคราะห์สถานการณ์จริงเชื่อมโยงหลักธรรม กฎหมายในชีวิตประจำวัน กลไกเศรษฐกิจ ประวัติศาสตร์ และภูมิศาสตร์สิ่งแวดล้อมอย่างมีเหตุผล (ไม่ใช่ท่องจำชื่ออย่างเดียว)'
   };
 
+  const PEDAGOGY_STRATEGIES = {
+    echo_syllable: {
+      id: 'echo_syllable',
+      label: '🗣️ Echo Reading & แจกลูกสะกดเป็นกลุ่มคำ (RT อ่านออกเสียง)',
+      shortLabel: 'Echo Reading & แจกลูกคำ',
+      compassNote:
+        'ฝึกกวาดสายตาเป็นกลุ่มคำ 2–3 คำควบคู่การอ่านนำ–อ่านตาม (Echo Reading) และดักจุดควบกล้ำ/อักษรนำ ลดอาการอ่านสะกดทีละคำจนเสียจังหวะ',
+      promptGuidance:
+        'ใช้เทคนิค Echo Reading (ครูอ่านนำจังหวะธรรมชาติ 1 ส่วน–เด็กชี้ตามและอ่านตาม) ร่วมกับการแยกคำยาก (ควบกล้ำ อักษรนำ ตัวสะกดไม่ตรงมาตรา) มาฝึกปากเปล่า 5 คำก่อนอ่านข้อความจริง'
+    },
+    picture_frame: {
+      id: 'picture_frame',
+      label: '🖼️ ภาพสู่กรอบประโยค ใคร–ทำอะไร (RT อ่านรู้เรื่อง)',
+      shortLabel: 'กรอบประโยคจากภาพ',
+      compassNote:
+        'พาเด็กสกัดองค์ประกอบจากภาพ/ประโยคเป็น [ใคร] + [ทำอะไร] + [ที่ไหน] ก่อนลงมือตอบหรือเขียน ป้องกันเด็ก ป.1 เขียนแค่คำนามเดี่ยวแล้วเสียคะแนน',
+      promptGuidance:
+        'ใช้เทคนิค Picture-to-Sentence Frame ชวนเด็กพูดสกัดองค์ประกอบ [ใคร + ทำอะไร + อย่างไร] จากภาพหรือประโยคด้วยคลังคำพื้นฐาน ป.1 ก่อนเชื่อมสู่การเลือกคำตอบหรือเขียนประโยค'
+    },
+    think_aloud: {
+      id: 'think_aloud',
+      label: '💭 คิดออกเสียง & ขีดหลักฐานตัดตัวลวง (Think-Aloud)',
+      shortLabel: 'Think-Aloud + หลักฐาน',
+      compassNote:
+        'ครูสาธิต "เสียงความคิดในหัว" ให้เด็กเห็นวิธีขีดเส้นใต้หลักฐานในบทอ่าน เทียบเงื่อนไข และจับผิดคำสุดโต่ง/คำหลอกเกินตัวบท แทนการเดาจากความรู้สึก',
+      promptGuidance:
+        'ใช้เทคนิค Think-Aloud Modeling คู่กับการขีดเส้นใต้หลักฐาน (Evidence Highlight) สาธิตวิธีคิดเทียบทีละตัวเลือกเพื่อจับผิดตัวลวงแบบสุดโต่ง สลับเหตุผล หรือขยายความเกินบทความ'
+    },
+    discourse_map: {
+      id: 'discourse_map',
+      label: '🔗 แกะคำเชื่อม & โยงคำอ้างอิง (Cohesion Mapping)',
+      shortLabel: 'Cohesion Mapping',
+      compassNote:
+        'สอนวงกลมคำเชื่อมลำดับ (First/Next/Finally, ดังนั้น/อย่างไรก็ตาม) และลากเส้นคำสรรพนามอ้างอิงย้อนกลับ ใช้ได้ผลดีมากกับข้อสอบเรียงลำดับ ย่อความ และเขียนโต้แย้ง',
+      promptGuidance:
+        'ใช้เทคนิค Cohesion & Reference Mapping พานักเรียนจับคำเชื่อม (Discourse Markers) โยงคำอ้างอิงย้อนกลับ และวางโครงร่างความคิด 3 ส่วน (จุดยืน–หลักฐาน–สรุป)'
+    },
+    bar_model_cpa: {
+      id: 'bar_model_cpa',
+      label: '🧱 วาดแท่ง Bar Model & CPA (รูปธรรม → ภาพ → สัญลักษณ์)',
+      shortLabel: 'Bar Model & CPA',
+      compassNote:
+        'แปลงโจทย์ข้อความยาวให้เป็นแผนภาพแท่ง (Bar Model) ก่อนตั้งสมการหรือคิดร้อยละ ลดปัญหาเด็กอ่านคำว่า "มากกว่า/น้อยกว่า/ลดเพิ่ม" แล้วคำนวณผิดตั้งแต่ขั้นแรก',
+      promptGuidance:
+        'ใช้หลัก CPA (Concrete → Pictorial → Abstract) พาผู้เรียนวาดแผนภาพแท่ง Bar Model หรือแผนภาพความสัมพันธ์จากเงื่อนไขในโจทย์ให้เห็นสัดส่วนชัดก่อนแปลงเป็นประโยคสัญลักษณ์และคำนวณ'
+    },
+    polya_error: {
+      id: 'polya_error',
+      label: '🧭 Polya 4 ขั้น + ดักจุดพลาด (Error Analysis)',
+      shortLabel: 'Polya + Error Analysis',
+      compassNote:
+        'เดินตาม 4 ขั้น (เข้าใจเงื่อนไข–วางแผน–คำนวณ–ตรวจย้อนกลับ) พร้อมตั้งโจทย์จำลองจุดพลาดที่เจอบ่อย (หน่วยวัด, กรณีขัดเงื่อนไข, การฝนระบายตัวเลข)',
+      promptGuidance:
+        'ใช้กระบวนการ Polya 4 ขั้น ร่วมกับ Error Analysis เน้นจุดตรวจเช็กเงื่อนไขจำกัด การแปลงหน่วย และวิธีตรวจคำตอบย้อนกลับกับเงื่อนไขโจทย์ก่อนตัดสินใจตอบ'
+    },
+    cer_claim: {
+      id: 'cer_claim',
+      label: '🔬 CER ข้ออ้าง–หลักฐาน–เหตุผล (วิทยาศาสตร์/เชิงซ้อน)',
+      shortLabel: 'CER (Claim-Evidence-Reasoning)',
+      compassNote:
+        'ฝึกตัดสินความถูก–ผิดในข้อสอบเชิงซ้อนหรือบทความวิทย์ด้วยการแยก 3 ช่อง: ข้อสรุป (C) + หลักฐานในโจทย์/ตาราง (E) + กฎวิทยาศาสตร์ที่เชื่อมโยง (R)',
+      promptGuidance:
+        'ใช้กรอบ CER (Claim ข้อสรุป – Evidence หลักฐานตรงจากโจทย์/กราฟ/ตาราง – Reasoning หลักการวิทยาศาสตร์อธิบายเชื่อมโยง) ในการพิสูจน์ความถูกต้องทีละข้อย่อยอย่างเป็นระบบ'
+    },
+    poe_variables: {
+      id: 'poe_variables',
+      label: '⚗️ POE ทำนาย–สังเกต–อธิบาย & แผนผังตัวแปร',
+      shortLabel: 'POE + ตัวแปรการทดลอง',
+      compassNote:
+        'ให้เด็ก "ทายผลก่อน" เพื่อดึงความเข้าใจเดิมออกมา จากนั้นเทียบตัวแปรต้น–ตาม–ควบคุมจากตาราง/การทดลอง เพื่อหักล้างความเข้าใจคลาดเคลื่อนให้เห็นจริง',
+      promptGuidance:
+        'ใช้เทคนิค POE (Predict ทำนายผลก่อน – Observe สังเกตข้อมูล/ตัวแปรต้น-ตาม-ควบคุมในสถานการณ์ – Explain อธิบายสาเหตุด้วยหลักวิทยาศาสตร์) เพื่อรื้อถอนความเข้าใจคลาดเคลื่อน'
+    },
+    cause_effect_dilemma: {
+      id: 'cause_effect_dilemma',
+      label: '⚖️ ตารางเหตุ–ผล & จุดตัดเงื่อนไข (สังคมศึกษาฯ/วิเคราะห์)',
+      shortLabel: 'Cause-Effect Matrix',
+      compassNote:
+        'แยกสถานการณ์จริงเป็นตาราง 2×2 (ผู้กระทำ/เครื่องมือ vs ทิศทางผลลัพธ์) เพื่อให้วิเคราะห์ปัญหาใหม่ได้จากตรรกะ ไม่ใช่ท่องจำนิยาม',
+      promptGuidance:
+        'ใช้เทคนิค Cause–Effect Decision Matrix แยกแยะบริบทปัญหา ผู้กระทำ/หน่วยงาน กลไกหรือหลักการที่เกี่ยวข้อง และผลลัพธ์เชิงเปรียบเทียบในสถานการณ์จริง'
+    }
+  };
+
+  function getRecommendedStrategyId(exam, subject, itemFormat) {
+    if (exam === 'rt_p1') {
+      return subject === 'rt_oral' ? 'echo_syllable' : 'picture_frame';
+    }
+    if (subject === 'math') {
+      if (itemFormat === 'gridin' || exam === 'onet_m6') return 'polya_error';
+      return 'bar_model_cpa';
+    }
+    if (subject === 'science') {
+      if (itemFormat === 'complex_mc') return 'cer_claim';
+      return exam === 'onet_p6' ? 'poe_variables' : 'cer_claim';
+    }
+    if (subject === 'soc') {
+      return 'cause_effect_dilemma';
+    }
+    if (itemFormat === 'ordering' || itemFormat === 'matching' || itemFormat === 'constructed') {
+      return 'discourse_map';
+    }
+    return 'think_aloud';
+  }
+
+  function getFollowupPrompts(state) {
+    const strategy =
+      PEDAGOGY_STRATEGIES[state.pedagogy] ||
+      PEDAGOGY_STRATEGIES[getRecommendedStrategyId(state.exam, state.subject, state.itemFormat)];
+    const strategyShort = strategy ? strategy.shortLabel : 'เทคนิคการสอนที่เลือก';
+
+    return [
+      {
+        id: 'adapt_classroom',
+        badge: 'รอบที่ 2 · ปรับเข้าห้องจริง',
+        title: 'ปรับให้เหมาะกับเด็กอ่อน & เวลาที่มีจำกัด',
+        prompt:
+          `จากคำตอบข้างต้น นักเรียนในห้องของฉันส่วนใหญ่ยังพื้นฐานไม่เท่ากัน (กลุ่มอ่อนยังตีความโจทย์ช้า) และฉันมีเวลาสอนเน้นเรื่องนี้ประมาณ 10–15 นาที ช่วยลดทอนกิจกรรมให้เหลือ 3 ขั้นตอนสั้น ๆ ที่เด็กกลุ่มอ่อนทำตามได้ พร้อมโจทย์/คำถามเสริมให้เด็กกลุ่มเก่งคิดต่อยอดด้วยครับ`
+      },
+      {
+        id: 'simulate_dialogue',
+        badge: 'รอบที่ 3 · ซ้อมบทพูดหน้าชั้น',
+        title: 'จำลองบทสนทนา ครูถาม–เด็กตอบผิด–ครูซักกลับ',
+        prompt:
+          `ช่วยจำลองบทสนทนาจริงหน้าชั้นเรียนสำหรับข้อสอบนี้ โดยแสดงตัวอย่าง: (1) ประโยคเปิดนำของครู (2) คำตอบผิดหรือความเข้าใจคลาดเคลื่อนที่เด็กมักพูดออกมา (3) คำถามซักกลับของครูตามแนว ${strategyShort} ที่ช่วยให้เด็กฉุกคิดคำตอบได้เองโดยไม่เฉลยตรง ๆ ครับ`
+      },
+      {
+        id: 'crystallize_card',
+        badge: 'รอบที่ 4 · ตกผลึกพร้อมสอน',
+        title: 'สรุปเป็น "การ์ดแผนสอน 1 หน้า + คำถามวัดผล"',
+        prompt:
+          `ขอให้สรุปแนวทางที่เราคุยกันทั้งหมดออกมาเป็น "การ์ดวิธีสอน 1 หน้ากระดาษ" ที่ครูหยิบใช้ในคาบได้ทันที แบ่งเป็น: 1) ขั้นนำดึงความสนใจ (2 นาที) 2) แก่นวิธีสอนแกะโจทย์ด้วยเทคนิค ${strategyShort} (7 นาที) 3) คำถามเช็กความเข้าใจก่อนปล่อย (Exit Check) 2 ข้อ พร้อมเกณฑ์สังเกตว่าเด็กเข้าใจจริงแล้วครับ`
+      }
+    ];
+  }
+
   const FORMAT_NOTES = {
     auto: 'วิเคราะห์รูปแบบข้อสอบและเกณฑ์การให้คะแนนให้ตรงกับโจทย์ที่แนบมาโดยอัตโนมัติ',
     mc: 'ข้อสอบปรนัย 4 ตัวเลือก 1 คำตอบ — ให้วิเคราะห์เหตุผลที่ตัวเลือกอื่นผิดและจุดลวง (Distractor) ที่เด็กมักหลงเชื่อ',
@@ -112,8 +248,21 @@
     }
   };
 
+  function buildTeacherContextLine(teacherProfile) {
+    if (!teacherProfile) return '';
+    const parts = [];
+    if (teacherProfile.teachingGrade) parts.push(`ระดับชั้นที่รับผิดชอบ: ${teacherProfile.teachingGrade}`);
+    if (teacherProfile.teachingSubject) parts.push(`วิชา: ${teacherProfile.teachingSubject}`);
+    if (Number(teacherProfile.teachingHoursPerWeek) > 0) {
+      parts.push(`ภาระงานสอนประมาณ ${teacherProfile.teachingHoursPerWeek} คาบ/สัปดาห์`);
+    }
+    if (!parts.length) return '';
+    return `บริบทผู้สอนและห้องเรียนจริง: ${parts.join(' | ')} — กรุณาออกแบบกิจกรรมที่เตรียมสื่อไม่ซับซ้อนและนำไปใช้สอนในคาบจริงได้ทันที`;
+  }
+
   /**
-   * Builds a complete, ready-to-paste Thai prompt tailored to RT / NT / O-NET (ป.6, ม.3, ม.6).
+   * Builds a complete, ready-to-paste Thai prompt tailored to RT / NT / O-NET (ป.6, ม.3, ม.6)
+   * with Pedagogical Strategy Compass, optional non-PII Teacher Context, and Two-Way Coaching loop.
    */
   function buildPrompt(state) {
     const exam = EXAM_PROFILES[state.exam] || EXAM_PROFILES.onet_p6;
@@ -125,14 +274,26 @@
     const formatNote = FORMAT_NOTES[state.itemFormat] || FORMAT_NOTES.auto;
     const mode = MODE_INSTRUCTIONS[state.mode] || MODE_INSTRUCTIONS.decoder;
 
+    const strategyId = state.pedagogy || getRecommendedStrategyId(state.exam, state.subject, state.itemFormat);
+    const strategy = PEDAGOGY_STRATEGIES[strategyId] || PEDAGOGY_STRATEGIES.think_aloud;
+
     const blueprintText = (state.blueprint || '').trim();
     const questionText = (state.question || '').trim();
+    const teacherContextLine = buildTeacherContextLine(state.teacherProfile);
 
     const sections = [
       `คุณคือ${exam.role}`,
       `ผู้เรียนเป้าหมาย: ${exam.learnerProfile}`,
       `กรอบการประเมินสนามสอบ: ${exam.frameworkNote}`,
       `จุดเน้นรายวิชา (${subjectMeta.label}): ${subjectFocus}`,
+      `เข็มทิศเทคนิคการสอนที่เลือกใช้ (${strategy.shortLabel}): ${strategy.promptGuidance}`
+    ];
+
+    if (teacherContextLine) {
+      sections.push(teacherContextLine);
+    }
+
+    sections.push(
       '',
       `ภารกิจ (${mode.title}):`,
       mode.body,
@@ -141,12 +302,15 @@
       `- ${formatNote}`,
       '- อ้างอิงเฉพาะข้อมูล ตัวเลข เงื่อนไข และคำศัพท์ที่ปรากฏในโจทย์จริงเท่านั้น ห้ามคาดเดาหรือแต่งข้อมูลที่โจทย์ไม่ได้ระบุ',
       '- ใช้ภาษาไทยที่กระชับ ตรงประเด็น อ่านง่าย ครูนำไปสอนหน้าชั้นเรียนได้ทันที'
-    ];
+    );
 
     if (blueprintText) {
       sections.push('', `ผังการสร้างข้อสอบ (Test Blueprint) / ตัวชี้วัดที่ใช้อ้างอิง:\n${blueprintText}`);
     } else {
-      sections.push('', 'ผังการสร้างข้อสอบ (Test Blueprint): ครูไม่ได้ระบุตัวชี้วัดมาด้วย ให้วิเคราะห์เฉพาะทักษะและสมรรถนะที่ปรากฏจากโจทย์ (ห้ามแต่งรหัสตัวชี้วัดขึ้นมาเอง)');
+      sections.push(
+        '',
+        'ผังการสร้างข้อสอบ (Test Blueprint): ครูไม่ได้ระบุตัวชี้วัดมาด้วย ให้วิเคราะห์เฉพาะทักษะและสมรรถนะที่ปรากฏจากโจทย์ (ห้ามแต่งรหัสตัวชี้วัดขึ้นมาเอง)'
+      );
     }
 
     if (state.hasImage) {
@@ -167,10 +331,19 @@
       );
     }
 
+    sections.push(
+      '',
+      'รูปแบบการปิดท้ายเพื่อสนทนาต่อจนตกผลึก (สำคัญมาก):',
+      '- หลังจากตอบภารกิจข้างต้นครบแล้ว ให้ปิดท้ายคำตอบเสมอด้วยหัวข้อ "💬 คำถามชวนคุณครูคิดต่อเพื่อปรับใช้กับห้องเรียนจริง" จำนวน 2–3 ข้อ (เช่น ถามระดับพื้นฐานของผู้เรียนในห้อง เวลาสอนที่มี หรือจุดติดขัดเฉพาะของเด็ก) เพื่อชวนให้ฉันตอบกลับและร่วมกันปรับวิธีสอนรอบถัดไปจนนำไปใช้สอนได้จริง'
+    );
+
     return sections.join('\n');
   }
 
   global.PISACoach = global.PISACoach || {};
   global.PISACoach.EXAM_PROFILES = EXAM_PROFILES;
+  global.PISACoach.PEDAGOGY_STRATEGIES = PEDAGOGY_STRATEGIES;
+  global.PISACoach.getRecommendedStrategyId = getRecommendedStrategyId;
+  global.PISACoach.getFollowupPrompts = getFollowupPrompts;
   global.PISACoach.buildPrompt = buildPrompt;
 })(window);

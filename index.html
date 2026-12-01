@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=2569v4" />
+  <link rel="stylesheet" href="style.css?v=2569v5" />
 </head>
 <body>
   <header class="app-header">
@@ -146,6 +146,15 @@
             <option value="performance">ภาคปฏิบัติอ่านออกเสียง (RT ป.1)</option>
           </select>
         </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="select-pedagogy" class="field-label">5. เข็มทิศเทคนิคการสอน <span class="label-hint">(แนะนำอัตโนมัติ / เปลี่ยนได้)</span></label>
+            <button type="button" id="btn-reset-pedagogy" class="btn-link">ใช้ค่าแนะนำ</button>
+          </div>
+          <select id="select-pedagogy" class="select-input"></select>
+          <div id="pedagogy-compass-box" class="compass-box" role="note"></div>
+        </div>
       </div>
 
       <!-- STEP 2 -->
@@ -234,6 +243,14 @@
               <button type="button" id="btn-open-claude" class="btn btn-ai btn-claude">
                 🧠 เปิดใน Claude
               </button>
+            </div>
+
+            <div class="followup-section">
+              <div class="followup-header">
+                <strong>🧭 คุยกับ AI ต่อยอดจนตกผลึก</strong>
+                <span class="label-hint">(กดคัดลอกไปถามต่อในแชทเดิม รอบที่ 2–4)</span>
+              </div>
+              <div id="followup-list" class="followup-list"></div>
             </div>
           </div>
 
@@ -391,12 +408,30 @@
                 aria-label="ชื่อโมเดล Gemini"
               />
             </div>
-            <button type="button" id="btn-run-live" class="btn btn-primary">
-              ⚡ ส่ง Prompt วิเคราะห์สดตรงนี้
-            </button>
+            <div class="live-btn-row">
+              <button type="button" id="btn-run-live" class="btn btn-primary">
+                ⚡ เริ่มวิเคราะห์สด (รอบที่ 1)
+              </button>
+              <button type="button" id="btn-live-reset" class="btn btn-outline-dark hidden">
+                🔄 เริ่มแชทใหม่
+              </button>
+            </div>
           </div>
           <div id="live-status" class="helper-text" role="status" aria-live="polite"></div>
-          <div id="live-output" class="showcase-body hidden"></div>
+          <div id="live-chat-thread" class="live-chat-thread hidden"></div>
+          <div id="live-followup-bar" class="live-followup-bar hidden">
+            <div class="live-followup-label">💬 ถามต่อยอดในแชทนี้จนตกผลึกวิธีสอน:</div>
+            <div id="live-followup-chips" class="live-followup-chips"></div>
+            <div class="live-row">
+              <input
+                type="text"
+                id="input-live-followup"
+                class="text-input text-input-sm"
+                placeholder="หรือพิมพ์ถามโมเดลต่อเอง เช่น 'เด็กห้องฉันอ่อนเรื่องคูณเลข มีเวลา 15 นาที'..."
+              />
+              <button type="button" id="btn-live-send-followup" class="btn btn-primary">ส่งคุยต่อ</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -652,10 +687,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
-  <script src="blueprint-data.js?v=2569v4" defer></script>
-  <script src="demo-data.js?v=2569v4" defer></script>
-  <script src="prompt-engine.js?v=2569v4" defer></script>
-  <script src="firebase-service.js?v=2569v4" defer></script>
-  <script src="app.js?v=2569v4" defer></script>
+  <script src="blueprint-data.js?v=2569v5" defer></script>
+  <script src="demo-data.js?v=2569v5" defer></script>
+  <script src="prompt-engine.js?v=2569v5" defer></script>
+  <script src="firebase-service.js?v=2569v5" defer></script>
+  <script src="app.js?v=2569v5" defer></script>
 </body>
 </html>

@@ -1,7 +1,17 @@
 (function () {
   'use strict';
 
-  const { EXAMS, SUBJECT_META, BLUEPRINTS, buildPrompt, DEMO_ITEMS, FirebaseService } = window.PISACoach;
+  const {
+    EXAMS,
+    SUBJECT_META,
+    BLUEPRINTS,
+    PEDAGOGY_STRATEGIES,
+    getRecommendedStrategyId,
+    getFollowupPrompts,
+    buildPrompt,
+    DEMO_ITEMS,
+    FirebaseService
+  } = window.PISACoach;
 
   const ACTION_LABELS = {
     copy: '📋 คัดลอก Prompt',
@@ -31,11 +41,14 @@
     subject: 'thai',
     mode: 'decoder',
     itemFormat: 'auto',
+    pedagogy: '',
+    isCustomPedagogy: false,
     blueprint: '',
     question: '',
     hasImage: false,
     isDemoLoaded: false,
     isCustomText: false,
+    liveChatHistory: [],
     adminMembers: [],
     adminLogs: [],
     adminLoadedOnce: false,
@@ -74,6 +87,9 @@
     subjectGrid: document.getElementById('subject-grid'),
     modeBtns: document.querySelectorAll('[data-mode]'),
     selectItemFormat: document.getElementById('select-item-format'),
+    selectPedagogy: document.getElementById('select-pedagogy'),
+    btnResetPedagogy: document.getElementById('btn-reset-pedagogy'),
+    pedagogyCompassBox: document.getElementById('pedagogy-compass-box'),
     btnLoadDemo: document.getElementById('btn-load-demo'),
     demoBadgeLabel: document.getElementById('demo-badge-label'),
     blueprintSummary: document.getElementById('blueprint-summary'),
@@ -93,6 +109,7 @@
     btnOpenGemini: document.getElementById('btn-open-gemini'),
     btnOpenChatgpt: document.getElementById('btn-open-chatgpt'),
     btnOpenClaude: document.getElementById('btn-open-claude'),
+    followupList: document.getElementById('followup-list'),
     copyFeedback: document.getElementById('copy-feedback'),
     tabShowcase: document.getElementById('tab-showcase'),
     tabProfile: document.getElementById('tab-profile'),
@@ -125,8 +142,13 @@
     inputApiKey: document.getElementById('input-api-key'),
     inputModelName: document.getElementById('input-model-name'),
     btnRunLive: document.getElementById('btn-run-live'),
+    btnLiveReset: document.getElementById('btn-live-reset'),
     liveStatus: document.getElementById('live-status'),
-    liveOutput: document.getElementById('live-output'),
+    liveChatThread: document.getElementById('live-chat-thread'),
+    liveFollowupBar: document.getElementById('live-followup-bar'),
+    liveFollowupChips: document.getElementById('live-followup-chips'),
+    inputLiveFollowup: document.getElementById('input-live-followup'),
+    btnLiveSendFollowup: document.getElementById('btn-live-send-followup'),
     // Bottom usage statistics section
     statsStatusBanner: document.getElementById('stats-status-banner'),
     statTotalEvents: document.getElementById('stat-total-events'),
@@ -300,10 +322,12 @@
       btn.addEventListener('click', () => {
         if (state.subject === subjId) return;
         state.subject = subjId;
+        state.isCustomPedagogy = false;
         if (state.isDemoLoaded && !state.isCustomText) {
           loadMatchingDemo();
         } else {
           syncBlueprintPicker(true);
+          syncPedagogySelector();
           renderAll();
         }
       });
@@ -345,6 +369,60 @@
     }
   }
 
+  function syncPedagogySelector() {
+    if (!PEDAGOGY_STRATEGIES || !els.selectPedagogy) return;
+    const recId = getRecommendedStrategyId(state.exam, state.subject, state.itemFormat);
+    if (!state.isCustomPedagogy || !PEDAGOGY_STRATEGIES[state.pedagogy]) {
+      state.pedagogy = recId;
+    }
+
+    const list = Object.values(PEDAGOGY_STRATEGIES);
+    list.sort((a, b) => (a.id === recId ? -1 : b.id === recId ? 1 : 0));
+
+    els.selectPedagogy.innerHTML = list
+      .map((s) => {
+        const prefix = s.id === recId ? '✨ แนะนำ: ' : '';
+        return `<option value="${escapeHtml(s.id)}">${escapeHtml(prefix + s.label)}</option>`;
+      })
+      .join('');
+    els.selectPedagogy.value = state.pedagogy;
+
+    const current = PEDAGOGY_STRATEGIES[state.pedagogy] || PEDAGOGY_STRATEGIES[recId];
+    if (els.pedagogyCompassBox && current) {
+      els.pedagogyCompassBox.innerHTML = `🧭 <strong>แก่นวิธีสอน:</strong> ${escapeHtml(current.compassNote)}`;
+    }
+  }
+
+  function renderFollowupCards() {
+    if (!els.followupList || !getFollowupPrompts) return;
+    const items = getFollowupPrompts(state);
+    els.followupList.innerHTML = items
+      .map(
+        (item) => [
+          `<button type="button" class="followup-card" data-followup-id="${escapeHtml(item.id)}">`,
+          `<span class="followup-badge">${escapeHtml(item.badge)}</span>`,
+          `<span class="followup-title">${escapeHtml(item.title)}</span>`,
+          '</button>'
+        ].join('')
+      )
+      .join('');
+
+    els.followupList.querySelectorAll('[data-followup-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!requireGmailOrWarn()) return;
+        const target = items.find((x) => x.id === btn.getAttribute('data-followup-id'));
+        if (!target) return;
+        const ok = await copyTextToClipboard(target.prompt);
+        if (ok) {
+          trackAction('copy');
+          showFeedback(`คัดลอก "${target.badge}" แล้ว! นำไปวางถามต่อในแชท AI เดิมได้เลยครับ`, false);
+        } else {
+          showFeedback('ไม่สามารถคัดลอกข้อความอัตโนมัติได้ กรุณาลองใหม่อีกครั้ง', true);
+        }
+      });
+    });
+  }
+
   function loadMatchingDemo() {
     renderSubjectsForExam();
     const key = getBlueprintKey();
@@ -358,6 +436,7 @@
     state.itemFormat = item.itemFormat || (bp && bp.defaultFormat) || 'auto';
     state.isDemoLoaded = true;
     state.isCustomText = false;
+    state.isCustomPedagogy = false;
 
     els.inputBlueprint.value = state.blueprint;
     els.inputQuestion.value = state.question;
@@ -366,6 +445,7 @@
     els.demoNotice.classList.remove('hidden');
 
     syncBlueprintPicker(false);
+    syncPedagogySelector();
     renderAll();
   }
 
@@ -394,10 +474,14 @@
     const subjShort = SUBJECT_META[state.subject] ? SUBJECT_META[state.subject].shortLabel : state.subject;
     els.demoBadgeLabel.textContent = `${examShort} · ${subjShort}`;
 
-    const promptText = buildPrompt(state);
+    const promptText = buildPrompt({
+      ...state,
+      teacherProfile: state.authState ? state.authState.profile : null
+    });
     els.promptOutput.textContent = promptText;
     els.promptCharCount.textContent = `${promptText.length.toLocaleString('th-TH')} ตัวอักษร`;
 
+    renderFollowupCards();
     renderShowcase();
   }
 
@@ -451,9 +535,8 @@
     });
   }
 
-  async function copyPromptToClipboard() {
+  async function copyTextToClipboard(text) {
     if (!isUnlocked()) return false;
-    const text = els.promptOutput.textContent;
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
@@ -471,6 +554,10 @@
     } catch (_) {
       return false;
     }
+  }
+
+  async function copyPromptToClipboard() {
+    return copyTextToClipboard(els.promptOutput.textContent);
   }
 
   async function openInAiProvider(provider) {
@@ -695,6 +782,7 @@
         els.btnOpenAdmin.classList.add('hidden');
         els.adminSection.classList.add('hidden');
       }
+      renderAll();
     } else {
       els.authStatusPill.classList.remove('hidden');
       els.btnGmailLogin.classList.remove('hidden');
@@ -704,6 +792,7 @@
       els.profileNudgeBanner.classList.add('hidden');
       els.profileGuestBox.classList.remove('hidden');
       els.profileMemberBox.classList.add('hidden');
+      renderAll();
     }
   }
 
@@ -1057,8 +1146,69 @@
     downloadCsv(`pisa-coach-logs-${new Date().toISOString().slice(0, 10)}.csv`, headers, data);
   }
 
-  // ==================== LIVE GEMINI RUNNER ====================
-  async function runLiveGemini() {
+  // ==================== MULTI-TURN LIVE GEMINI COACH ====================
+  function renderLiveChatThread() {
+    if (!state.liveChatHistory.length) {
+      els.liveChatThread.innerHTML = '';
+      els.liveChatThread.classList.add('hidden');
+      els.liveFollowupBar.classList.add('hidden');
+      els.btnLiveReset.classList.add('hidden');
+      return;
+    }
+
+    els.liveChatThread.innerHTML = state.liveChatHistory
+      .map((turn, idx) => {
+        const isUser = turn.role === 'user';
+        const rawText = (turn.parts && turn.parts[0] && turn.parts[0].text) || '';
+        const label = isUser ? (idx === 0 ? '🧑‍🏫 Prompt หลัก (รอบที่ 1)' : '🧑‍🏫 คำถามต่อยอดจากครู') : '🤖 โค้ช AI';
+        const bodyHtml = isUser && idx === 0
+          ? `<p><em>ส่ง Prompt หลักวิเคราะห์โจทย์และเข็มทิศการสอนเรียบร้อย (${rawText.length.toLocaleString('th-TH')} ตัวอักษร)</em></p>`
+          : renderSafeMarkdown(rawText);
+        return [
+          `<div class="chat-msg ${isUser ? 'chat-msg-user' : 'chat-msg-model'}">`,
+          `<div class="chat-msg-role">${label}</div>`,
+          bodyHtml,
+          '</div>'
+        ].join('');
+      })
+      .join('');
+
+    els.liveChatThread.classList.remove('hidden');
+    els.liveChatThread.scrollTop = els.liveChatThread.scrollHeight;
+    els.btnLiveReset.classList.remove('hidden');
+
+    if (state.liveChatHistory.some((t) => t.role === 'model')) {
+      renderLiveFollowupChips();
+      els.liveFollowupBar.classList.remove('hidden');
+    }
+  }
+
+  function renderLiveFollowupChips() {
+    if (!els.liveFollowupChips || !getFollowupPrompts) return;
+    const items = getFollowupPrompts(state);
+    els.liveFollowupChips.innerHTML = items
+      .map(
+        (it) =>
+          `<button type="button" class="btn-chip-followup" data-live-chip="${escapeHtml(it.id)}">${escapeHtml(it.badge)}: ${escapeHtml(it.title)}</button>`
+      )
+      .join('');
+
+    els.liveFollowupChips.querySelectorAll('[data-live-chip]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = items.find((x) => x.id === btn.getAttribute('data-live-chip'));
+        if (target) sendLiveChatTurn(target.prompt, false);
+      });
+    });
+  }
+
+  function resetLiveChat() {
+    state.liveChatHistory = [];
+    els.liveStatus.textContent = '';
+    els.inputLiveFollowup.value = '';
+    renderLiveChatThread();
+  }
+
+  async function sendLiveChatTurn(userMessage, isNewSession) {
     if (!requireGmailOrWarn()) {
       els.liveStatus.textContent = 'กรุณาเข้าสู่ระบบด้วย Gmail ก่อนใช้โหมดทดสอบรันสดครับ';
       return;
@@ -1066,17 +1216,21 @@
 
     const apiKey = (els.inputApiKey.value || '').trim();
     const model = (els.inputModelName.value || 'gemini-2.5-flash').trim();
-    const promptText = els.promptOutput.textContent;
+    const textToSend = (userMessage || '').trim();
 
     if (!apiKey) {
       els.liveStatus.textContent = 'กรุณาวาง Gemini API Key ชั่วคราวก่อนกดทดสอบครับ';
       return;
     }
+    if (!textToSend) return;
 
     sessionStorage.setItem('pisa_coach_gemini_key', apiKey);
+    const nextHistory = isNewSession ? [] : [...state.liveChatHistory];
+    nextHistory.push({ role: 'user', parts: [{ text: textToSend }] });
+
     els.btnRunLive.disabled = true;
-    els.liveStatus.textContent = `กำลังส่งคำขอไปยังโมเดล ${model}...`;
-    els.liveOutput.classList.add('hidden');
+    els.btnLiveSendFollowup.disabled = true;
+    els.liveStatus.textContent = `กำลังสนทนากับโมเดล ${model}...`;
 
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -1086,9 +1240,7 @@
           'Content-Type': 'application/json',
           'x-goog-api-key': apiKey
         },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }]
-        })
+        body: JSON.stringify({ contents: nextHistory })
       });
 
       const data = await response.json();
@@ -1105,15 +1257,22 @@
         throw new Error('ไม่ได้รับข้อความตอบกลับจากโมเดล');
       }
 
+      nextHistory.push({ role: 'model', parts: [{ text: replyText }] });
+      state.liveChatHistory = nextHistory;
+      els.inputLiveFollowup.value = '';
       trackAction('run_live_ai');
-      els.liveStatus.textContent = `วิเคราะห์เสร็จสิ้น (${model})`;
-      els.liveOutput.innerHTML = renderSafeMarkdown(replyText);
-      els.liveOutput.classList.remove('hidden');
+      els.liveStatus.textContent = `ตอบกลับแล้ว (${model} · รอบที่ ${Math.ceil(nextHistory.length / 2)})`;
+      renderLiveChatThread();
     } catch (err) {
       els.liveStatus.textContent = `ไม่สามารถรันสดได้: ${err.message} (สามารถกดปุ่ม "เปิดใน Gemini" ด้านบนแทนได้ทันที)`;
     } finally {
       els.btnRunLive.disabled = false;
+      els.btnLiveSendFollowup.disabled = false;
     }
+  }
+
+  function runLiveGemini() {
+    sendLiveChatTurn(els.promptOutput.textContent, true);
   }
 
   function bindEvents() {
@@ -1197,11 +1356,13 @@
         if (!EXAMS[nextExam].subjects.includes(state.subject)) {
           state.subject = EXAMS[nextExam].subjects[0];
         }
+        state.isCustomPedagogy = false;
         renderSubjectsForExam();
         if (state.isDemoLoaded && !state.isCustomText) {
           loadMatchingDemo();
         } else {
           syncBlueprintPicker(true);
+          syncPedagogySelector();
           renderAll();
         }
       });
@@ -1216,6 +1377,20 @@
 
     els.selectItemFormat.addEventListener('change', (e) => {
       state.itemFormat = e.target.value;
+      syncPedagogySelector();
+      renderAll();
+    });
+
+    els.selectPedagogy.addEventListener('change', (e) => {
+      state.pedagogy = e.target.value;
+      state.isCustomPedagogy = true;
+      syncPedagogySelector();
+      renderAll();
+    });
+
+    els.btnResetPedagogy.addEventListener('click', () => {
+      state.isCustomPedagogy = false;
+      syncPedagogySelector();
       renderAll();
     });
 
@@ -1232,6 +1407,7 @@
         state.itemFormat = strand.format;
         els.selectItemFormat.value = strand.format;
       }
+      syncPedagogySelector();
       renderAll();
     });
 
@@ -1295,6 +1471,14 @@
     els.tabProfile.addEventListener('click', () => switchTab('profile'));
     els.tabLive.addEventListener('click', () => switchTab('live'));
     els.btnRunLive.addEventListener('click', runLiveGemini);
+    els.btnLiveReset.addEventListener('click', resetLiveChat);
+    els.btnLiveSendFollowup.addEventListener('click', () => sendLiveChatTurn(els.inputLiveFollowup.value, false));
+    els.inputLiveFollowup.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendLiveChatTurn(els.inputLiveFollowup.value, false);
+      }
+    });
 
     const savedKey = sessionStorage.getItem('pisa_coach_gemini_key');
     if (savedKey) {
