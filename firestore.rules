@@ -7,14 +7,15 @@ rules_version = '2';
 // ===============================================================
 //
 // Auth Model:
-//   Firebase Authentication is used for all clients (anonymous auth on page
-//   load, with optional upgrade/sign-in via Google Sign-In / Gmail).
+//   Anonymous Auth may be initialized on page load for read-only / UI state,
+//   while all Firestore writes and personal profile/log reads strictly require
+//   a verified Google/Gmail Sign-In (`sign_in_provider == 'google.com'`).
 //
 // Collection: users
 // Document ID: {userId} (must match request.auth.uid)
 // Fields:
 //   - uid: string (required, immutable, == userId, <= 128 chars)
-//   - email: string (required, <= 160 chars; may be '' for anonymous users)
+//   - email: string (required, <= 160 chars)
 //   - displayName: string (required, <= 120 chars)
 //   - photoURL: string (required, <= 500 chars)
 //   - totalUses: int (required, >= 0)
@@ -25,8 +26,8 @@ rules_version = '2';
 // Document ID: {logId} (auto-generated)
 // Fields:
 //   - uid: string (required, == request.auth.uid, <= 128 chars)
-//   - authProvider: string (required, in ['anonymous', 'google', 'password', 'other'])
-//   - userEmail: string (required, <= 200 chars)
+//   - authProvider: string (required, == 'google')
+//   - userEmail: string (required, 1..200 chars)
 //   - userName: string (required, <= 120 chars)
 //   - action: string (required, in ['copy', 'open_ai', 'run_live_ai'])
 //   - exam: string (required, in ['rt_p1', 'nt_p3', 'onet_p6', 'onet_m3', 'onet_m6'])
@@ -59,19 +60,20 @@ service cloud.firestore {
     // Helper Functions
     // ===============================================================
 
-    // Check if the caller is signed in (anonymous, Google, password, or other Firebase Auth)
+    // Check if the caller is signed in with any Firebase Auth session
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    // Check if the caller is signed in with a real Google/Gmail account
+    function isGoogleSignedIn() {
+      return isSignedIn() &&
+        request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
     // Check if the caller owns the user-scoped document path
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // Check if the caller owns an existing document via its uid field
-    function isDocOwner() {
-      return isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Verify uid matches the caller on create
@@ -167,8 +169,10 @@ service cloud.firestore {
         data.uid.size() <= 128 &&
         data.uid == request.auth.uid &&
         data.authProvider is string &&
-        data.authProvider in ['anonymous', 'google', 'password', 'other'] &&
-        isValidString(data.userEmail, 200) &&
+        data.authProvider == 'google' &&
+        data.userEmail is string &&
+        data.userEmail.size() > 0 &&
+        data.userEmail.size() <= 200 &&
         isValidString(data.userName, 120) &&
         data.action is string &&
         data.action in ['copy', 'open_ai', 'run_live_ai'] &&
@@ -363,36 +367,38 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // 1. Teacher profile documents (strictly private to the owning user)
+    // 1. Teacher profile documents (strictly private to the owning Google-signed-in user)
     match /users/{userId} {
-      allow read: if isOwner(userId);
+      allow read: if isOwner(userId) && isGoogleSignedIn();
       allow create: if isOwner(userId) &&
+        isGoogleSignedIn() &&
         uidUnchanged() &&
         isValidUser(request.resource.data, userId);
       allow update: if isOwner(userId) &&
+        isGoogleSignedIn() &&
         uidNotModified() &&
         areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
         isValidUser(request.resource.data, userId);
       allow delete: if false;
     }
 
-    // 2. Append-only teacher prompt usage logs (readable only by the owner)
+    // 2. Append-only teacher prompt usage logs (Google-signed-in owner only)
     match /usage_logs/{logId} {
-      allow read: if isDocOwner();
-      allow create: if isSignedIn() &&
+      allow read: if isGoogleSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isGoogleSignedIn() &&
         uidUnchanged() &&
         isValidUsageLog(request.resource.data);
       allow update, delete: if false;
     }
 
-    // 3. Public live stats aggregate singletons ('v2_global' and legacy 'global') — non-PII counters only
+    // 3. Public live stats aggregate singletons ('v2_global' and legacy 'global') — public read, Google-signed-in writes
     match /stats_summary/{docId} {
       allow read: if true;
-      allow create: if isSignedIn() && (
+      allow create: if isGoogleSignedIn() && (
         (docId == 'v2_global' && isValidV2StatsSummaryCreate(request.resource.data)) ||
         (docId == 'global' && isValidLegacyStatsSummaryCreate(request.resource.data))
       );
-      allow update: if isSignedIn() && (
+      allow update: if isGoogleSignedIn() && (
         (docId == 'v2_global' && isValidV2StatsSummaryUpdate(request.resource.data, resource.data)) ||
         (docId == 'global' && isValidLegacyStatsSummaryUpdate(request.resource.data, resource.data))
       );

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2569v3" />
 </head>
 <body>
   <header class="app-header">
@@ -15,10 +15,11 @@
       <div class="brand">
         <div class="brand-badge">Test Blueprint 2569 ครบวงจร · RT ป.1 · NT ป.3 · O-NET ป.6 / ม.3 / ม.6</div>
         <h1>PISA &amp; Blueprint Coach AI <span class="brand-sub">ผู้ช่วยครูถอดรหัสเกณฑ์คะแนนและสร้างคำถามนำคิด</span></h1>
-        <p class="brand-org">กลุ่มนิเทศ ติดตาม และประเมินผล สำนักงานศึกษาธิการจังหวัดนครราชสีมา · ใช้งานฟรี ไม่ต้องเข้าสู่ระบบ</p>
+        <p class="brand-org">กลุ่มนิเทศ ติดตาม และประเมินผล สำนักงานศึกษาธิการจังหวัดนครราชสีมา · เข้าสู่ระบบด้วย Gmail เพื่อปลดล็อก Prompt และบันทึกสถิติ</p>
       </div>
       <div class="header-actions">
         <div id="auth-area" class="auth-area">
+          <span id="auth-status-pill" class="auth-status-pill">🔒 ยังไม่ได้เข้าสู่ระบบ (โหมดดูตัวอย่าง)</span>
           <button type="button" id="btn-gmail-login" class="btn btn-gmail">
             🔐 เข้าสู่ระบบด้วย Gmail
           </button>
@@ -45,7 +46,7 @@
         <ol class="howto-steps">
           <li><strong>ขั้นที่ 1:</strong> เลือกระดับการสอบ (RT ป.1 / NT ป.3 / O-NET ป.6 / ม.3 / ม.6), วิชา และเป้าหมายการสอน 1 ใน 4 โหมด</li>
           <li><strong>ขั้นที่ 2:</strong> เลือกตัวชี้วัดจาก <em>Test Blueprint 2569 (เติมให้อัตโนมัติ)</em> และวางโจทย์ข้อสอบ — หรือกด <em>โหลดตัวอย่างจำลอง</em> เพื่อดูแนวทางทันที</li>
-          <li><strong>ขั้นที่ 3:</strong> กด <strong>คัดลอก Prompt</strong> หรือกดเปิดใน <strong>Gemini / ChatGPT / Claude</strong> แล้ววางส่งได้ทันที (หากมีภาพ/กราฟ/ตาราง ให้แนบรูปในแชท AI ด้วย)</li>
+          <li><strong>ขั้นที่ 3:</strong> กด <strong>เข้าสู่ระบบด้วย Gmail</strong> จากนั้นกด <strong>คัดลอก Prompt</strong> หรือกดเปิดใน <strong>Gemini / ChatGPT / Claude</strong> แล้ววางส่งได้ทันที (หากมีภาพ/กราฟ/ตาราง ให้แนบรูปในแชท AI ด้วย)</li>
         </ol>
       </div>
       <button type="button" id="btn-close-howto" class="btn-icon" aria-label="ปิดคำแนะนำ">✕</button>
@@ -199,24 +200,40 @@
         </div>
 
         <p class="helper-text">
-          ระบบประกอบคำสั่งให้ครบถ้วนโดยอัตโนมัติ (ไม่มีช่อง <code>[วงเล็บ]</code> ให้ต้องตามแก้เอง) กดคัดลอกหรือเปิดส่งต่อเข้า AI ที่คุณครูใช้ได้ทันที
+          ระบบประกอบคำสั่งให้ครบถ้วนโดยอัตโนมัติ (ไม่มีช่อง <code>[วงเล็บ]</code> ให้ต้องตามแก้เอง) เข้าสู่ระบบด้วย Gmail เพื่อปลดล็อกการใช้งานทันที
         </p>
 
-        <pre id="prompt-output" class="prompt-box" tabindex="0" aria-label="ข้อความ Prompt ที่สร้างขึ้น"></pre>
+        <div id="prompt-gate-wrap" class="prompt-gate-wrap is-locked">
+          <div class="prompt-gate-content">
+            <pre id="prompt-output" class="prompt-box" tabindex="0" aria-label="ข้อความ Prompt ที่สร้างขึ้น"></pre>
 
-        <div class="action-bar">
-          <button type="button" id="btn-copy-prompt" class="btn btn-primary">
-            📋 คัดลอก Prompt
-          </button>
-          <button type="button" id="btn-open-gemini" class="btn btn-ai btn-gemini">
-            ✨ เปิดใน Gemini
-          </button>
-          <button type="button" id="btn-open-chatgpt" class="btn btn-ai btn-chatgpt">
-            💬 เปิดใน ChatGPT
-          </button>
-          <button type="button" id="btn-open-claude" class="btn btn-ai btn-claude">
-            🧠 เปิดใน Claude
-          </button>
+            <div class="action-bar">
+              <button type="button" id="btn-copy-prompt" class="btn btn-primary">
+                📋 คัดลอก Prompt
+              </button>
+              <button type="button" id="btn-open-gemini" class="btn btn-ai btn-gemini">
+                ✨ เปิดใน Gemini
+              </button>
+              <button type="button" id="btn-open-chatgpt" class="btn btn-ai btn-chatgpt">
+                💬 เปิดใน ChatGPT
+              </button>
+              <button type="button" id="btn-open-claude" class="btn btn-ai btn-claude">
+                🧠 เปิดใน Claude
+              </button>
+            </div>
+          </div>
+
+          <div id="auth-gate-overlay" class="auth-gate-overlay" role="dialog" aria-label="กรุณาเข้าสู่ระบบด้วย Gmail">
+            <div class="auth-gate-card">
+              <div class="auth-gate-badge">🔐 ยืนยันตัวตนด้วยบัญชี Gmail</div>
+              <h3 class="auth-gate-title">เข้าสู่ระบบด้วย Gmail เพื่อปลดล็อกการคัดลอก Prompt และส่งต่อเข้า AI</h3>
+              <p class="auth-gate-desc">เพื่อบันทึกสถิติการใช้งานของเขต/จังหวัด และเก็บประวัติข้อสอบที่คุณครูสร้างไว้ย้อนดูภายหลัง (ใช้ฟรี ไม่มีค่าใช้จ่าย)</p>
+              <div id="auth-gate-env-note" class="auth-gate-env-note hidden"></div>
+              <button type="button" id="btn-gate-gmail-login" class="btn btn-gate-login">
+                🔐 เข้าสู่ระบบด้วย Gmail (1 คลิก)
+              </button>
+            </div>
+          </div>
         </div>
         <div id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></div>
       </div>
@@ -320,10 +337,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
-  <script src="blueprint-data.js" defer></script>
-  <script src="demo-data.js" defer></script>
-  <script src="prompt-engine.js" defer></script>
-  <script src="firebase-service.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="blueprint-data.js?v=2569v3" defer></script>
+  <script src="demo-data.js?v=2569v3" defer></script>
+  <script src="prompt-engine.js?v=2569v3" defer></script>
+  <script src="firebase-service.js?v=2569v3" defer></script>
+  <script src="app.js?v=2569v3" defer></script>
 </body>
 </html>

@@ -24,6 +24,11 @@
     return global.location && global.location.protocol === 'file:';
   }
 
+  function isInAppBrowser() {
+    const ua = (global.navigator && global.navigator.userAgent) || '';
+    return /\b(Line|FBAN|FBAV|Instagram|MicroMessenger)\b/i.test(ua);
+  }
+
   function isGoogleUser(user) {
     if (!user || user.isAnonymous) return false;
     return Array.isArray(user.providerData) && user.providerData.some((p) => p.providerId === 'google.com');
@@ -45,7 +50,9 @@
         status: initStatus,
         message: initMessage,
         user: currentUser,
-        isGoogle: isGoogleUser(currentUser)
+        isGoogle: isGoogleUser(currentUser),
+        isFile: isFileProtocol(),
+        isInApp: isInAppBrowser()
       });
     }
   }
@@ -84,19 +91,6 @@
     });
   }
 
-  async function ensureAnonymousSession() {
-    if (!auth) return null;
-    if (auth.currentUser) return auth.currentUser;
-    try {
-      const cred = await auth.signInAnonymously();
-      return cred.user;
-    } catch (err) {
-      initMessage = `เชื่อมต่อระบบสถิติไม่สำเร็จ (${err.code || err.message})`;
-      notifyAuth();
-      return null;
-    }
-  }
-
   function subscribeGlobalStats() {
     if (!db) return;
     if (unsubStats) unsubStats();
@@ -125,14 +119,14 @@
     if (isFileProtocol()) {
       initStatus = 'offline';
       initMessage =
-        'เปิดจากไฟล์ในเครื่อง (Offline): ใช้ประกอบ Prompt และดูตัวอย่างได้เต็มรูปแบบ (ล็อกอิน Gmail และสถิติจะทำงานเมื่อเปิดผ่านลิงก์เว็บ)';
+        'เปิดจากไฟล์ในเครื่อง (Offline): กรุณาเปิดผ่านลิงก์เว็บไซต์เพื่อเข้าสู่ระบบด้วย Gmail และปลดล็อกการคัดลอก Prompt';
       notifyAuth();
       return;
     }
 
     if (!global.firebase || typeof global.firebase.initializeApp !== 'function') {
       initStatus = 'offline';
-      initMessage = 'ไม่สามารถโหลด Firebase SDK ได้ (อาจไม่มีอินเทอร์เน็ต) — ยังใช้งานสร้าง Prompt ได้ตามปกติ';
+      initMessage = 'ไม่สามารถโหลดระบบยืนยันตัวตนได้ (กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วโหลดหน้าเว็บใหม่)';
       notifyAuth();
       return;
     }
@@ -147,20 +141,28 @@
 
       subscribeGlobalStats();
 
+      // Capture redirect login result on mobile fallback
+      auth.getRedirectResult().catch(() => {});
+
       auth.onAuthStateChanged(async (user) => {
-        if (!user) {
+        if (!user || !isGoogleUser(user)) {
           currentUser = null;
           notifyAuth();
-          await ensureAnonymousSession();
+          if (user && user.isAnonymous) {
+            try {
+              await auth.signOut();
+            } catch (_) {
+              // Ignore cleanup sign-out failures
+            }
+          }
           return;
         }
+
         currentUser = user;
-        if (isGoogleUser(user)) {
-          try {
-            await upsertUserProfile(user);
-          } catch (_) {
-            // Do not block UI if profile sync retries later
-          }
+        try {
+          await upsertUserProfile(user);
+        } catch (_) {
+          // Do not block UI if profile sync retries later
         }
         notifyAuth();
       });
@@ -176,45 +178,32 @@
       throw new Error('กรุณาเปิดผ่านลิงก์เว็บไซต์ (GitHub Pages หรือ localhost) เพื่อเข้าสู่ระบบด้วย Gmail');
     }
     if (!auth || !global.firebase) {
-      throw new Error('ระบบ Firebase ยังไม่พร้อมใช้งาน');
+      throw new Error('ระบบยืนยันตัวตนยังไม่อพร้อมใช้งาน กรุณาโหลดหน้าเว็บใหม่อีกครั้ง');
     }
 
     const provider = new global.firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
     try {
-      let result;
-      if (auth.currentUser && auth.currentUser.isAnonymous) {
-        try {
-          result = await auth.currentUser.linkWithPopup(provider);
-        } catch (linkErr) {
-          if (
-            linkErr.code === 'auth/credential-already-in-use' ||
-            linkErr.code === 'auth/email-already-in-use' ||
-            linkErr.code === 'auth/provider-already-linked'
-          ) {
-            result = await auth.signInWithPopup(provider);
-          } else {
-            throw linkErr;
-          }
-        }
-      } else {
-        result = await auth.signInWithPopup(provider);
-      }
-
-      if (result && result.user) {
+      const result = await auth.signInWithPopup(provider);
+      if (result && result.user && isGoogleUser(result.user)) {
         currentUser = result.user;
         await upsertUserProfile(result.user);
         notifyAuth();
+        return result.user;
       }
-      return result ? result.user : null;
+      return null;
     } catch (err) {
+      if (err.code === 'auth/popup-blocked') {
+        await auth.signInWithRedirect(provider);
+        return null;
+      }
       if (err.code === 'auth/unauthorized-domain') {
         throw new Error(
           `โดเมน "${global.location.hostname}" ยังไม่ได้เพิ่มใน Authorized Domains ของ Firebase Console (Authentication > Settings > Authorized domains)`
         );
       }
-      if (err.code === 'auth/popup-closed-by-user') {
+      if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
         throw new Error('ยกเลิกการเข้าสู่ระบบด้วย Gmail');
       }
       throw err;
@@ -223,15 +212,15 @@
 
   async function signOutUser() {
     if (!auth) return;
+    currentUser = null;
     await auth.signOut();
+    notifyAuth();
   }
 
   async function recordUsage(payload) {
-    if (!db || !auth || isFileProtocol()) return;
+    if (!db || !auth || isFileProtocol() || !isGoogleUser(currentUser)) return;
     try {
-      const user = auth.currentUser || (await ensureAnonymousSession());
-      if (!user) return;
-
+      const user = currentUser;
       const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
       const action = normalizeAction(payload.action);
       const exam = payload.exam;
@@ -244,8 +233,8 @@
       const logDoc = {
         uid: user.uid,
         authProvider: getAuthProviderName(user),
-        userEmail: isGoogleUser(user) ? String(user.email || '').slice(0, 160) : '',
-        userName: isGoogleUser(user) ? String(user.displayName || '').slice(0, 120) : '',
+        userEmail: String(user.email || '').slice(0, 160),
+        userName: String(user.displayName || '').slice(0, 120),
         action,
         exam,
         subject,
@@ -297,18 +286,13 @@
         }
       });
 
-      const tasks = [logPromise, statsPromise];
-      if (isGoogleUser(user)) {
-        const userRef = db.collection('users').doc(user.uid);
-        tasks.push(
-          userRef.update({
-            totalUses: global.firebase.firestore.FieldValue.increment(1),
-            lastLoginAt: serverTs
-          })
-        );
-      }
+      const userRef = db.collection('users').doc(user.uid);
+      const userPromise = userRef.update({
+        totalUses: global.firebase.firestore.FieldValue.increment(1),
+        lastLoginAt: serverTs
+      });
 
-      await Promise.all(tasks);
+      await Promise.all([logPromise, statsPromise, userPromise]);
     } catch (_) {
       // Usage analytics must never block core teacher workflow
     }
@@ -343,6 +327,8 @@
     signOutUser,
     recordUsage,
     fetchMyRecentLogs,
-    isGoogleUser
+    isGoogleUser,
+    isInAppBrowser,
+    isFileProtocol
   };
 })(window);

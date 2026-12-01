@@ -817,3 +817,118 @@ body.presenter-mode {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Gmail Auth Status Pill & Step 3 Auth Gate */
+.auth-area {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auth-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fef3c7;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.prompt-gate-wrap {
+  position: relative;
+}
+
+.prompt-gate-wrap.is-locked .prompt-box {
+  filter: blur(5px);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.prompt-gate-wrap.is-locked .action-bar {
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+.auth-gate-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+.auth-gate-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  text-align: center;
+  box-shadow: 0 18px 38px rgba(15, 23, 42, 0.28);
+}
+
+.auth-gate-badge {
+  display: inline-block;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.auth-gate-title {
+  margin: 0 0 8px;
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+.auth-gate-desc {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.auth-gate-env-note {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  margin-bottom: 14px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.btn-gate-login {
+  width: 100%;
+  justify-content: center;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 700;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);
+}
+
+.btn-gate-login:hover {
+  background: var(--primary-dark);
+}

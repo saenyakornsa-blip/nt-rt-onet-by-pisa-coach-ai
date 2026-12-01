@@ -30,15 +30,27 @@
     hasImage: false,
     isDemoLoaded: false,
     isCustomText: false,
-    authState: { status: 'pending', message: '', user: null, isGoogle: false }
+    authState: {
+      status: 'pending',
+      message: '',
+      user: null,
+      isGoogle: false,
+      isFile: window.location && window.location.protocol === 'file:',
+      isInApp: /\b(Line|FBAN|FBAV|Instagram|MicroMessenger)\b/i.test((navigator && navigator.userAgent) || '')
+    }
   };
 
   const els = {
+    authStatusPill: document.getElementById('auth-status-pill'),
     btnGmailLogin: document.getElementById('btn-gmail-login'),
     userBadge: document.getElementById('user-badge'),
     userAvatar: document.getElementById('user-avatar'),
     userNameLabel: document.getElementById('user-name-label'),
     btnGmailLogout: document.getElementById('btn-gmail-logout'),
+    promptGateWrap: document.getElementById('prompt-gate-wrap'),
+    authGateOverlay: document.getElementById('auth-gate-overlay'),
+    authGateEnvNote: document.getElementById('auth-gate-env-note'),
+    btnGateGmailLogin: document.getElementById('btn-gate-gmail-login'),
     btnPresenter: document.getElementById('btn-presenter'),
     btnHowto: document.getElementById('btn-howto'),
     btnCloseHowto: document.getElementById('btn-close-howto'),
@@ -324,7 +336,21 @@
     });
   }
 
+  function isUnlocked() {
+    return Boolean(state.authState && state.authState.isGoogle && state.authState.user);
+  }
+
+  function requireGmailOrWarn() {
+    if (isUnlocked()) return true;
+    showFeedback('กรุณาเข้าสู่ระบบด้วย Gmail ด้านบนขวาหรือปุ่มปลดล็อกก่อนคัดลอกและส่งต่อ Prompt ครับ', true);
+    if (els.authGateOverlay) {
+      els.authGateOverlay.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    return false;
+  }
+
   async function copyPromptToClipboard() {
+    if (!isUnlocked()) return false;
     const text = els.promptOutput.textContent;
     try {
       if (navigator.clipboard && window.isSecureContext) {
@@ -346,6 +372,7 @@
   }
 
   async function openInAiProvider(provider) {
+    if (!requireGmailOrWarn()) return;
     const text = els.promptOutput.textContent;
     const copied = await copyPromptToClipboard();
     const encoded = encodeURIComponent(text);
@@ -449,7 +476,30 @@
       els.statsStatusBanner.textContent = 'เชื่อมต่อฐานข้อมูลสถิติ Firebase (Spark Free Tier) แบบ Real-time แล้ว';
     }
 
-    if (authInfo.isGoogle && authInfo.user) {
+    const unlocked = Boolean(authInfo.isGoogle && authInfo.user);
+
+    // Action-Level Auth Gate on Step 3
+    if (els.promptGateWrap && els.authGateOverlay) {
+      els.promptGateWrap.classList.toggle('is-locked', !unlocked);
+      els.authGateOverlay.classList.toggle('hidden', unlocked);
+    }
+
+    if (els.authGateEnvNote) {
+      if (!unlocked && authInfo.isInApp) {
+        els.authGateEnvNote.innerHTML =
+          '<strong>⚠️ พบว่าคุณเปิดผ่านเบราว์เซอร์ในแอป (เช่น LINE):</strong> การล็อกอิน Gmail อาจถูกบล็อก กรุณากดจุด 3 จุด (⋮) หรือปุ่มแชร์มุมขวา แล้วเลือก <strong>"เปิดในเบราว์เซอร์เริ่มต้น (Chrome / Safari)"</strong> ก่อนกดเข้าสู่ระบบ';
+        els.authGateEnvNote.classList.remove('hidden');
+      } else if (!unlocked && authInfo.isFile) {
+        els.authGateEnvNote.innerHTML =
+          '<strong>⚠️ คุณกำลังเปิดจากไฟล์ในเครื่อง (file://):</strong> กรุณาเปิดผ่านลิงก์ <code>https://saenyakornsa-blip.github.io/nt-rt-onet-by-pisa-coach-ai/</code> เพื่อให้เข้าสู่ระบบด้วย Gmail ได้';
+        els.authGateEnvNote.classList.remove('hidden');
+      } else {
+        els.authGateEnvNote.classList.add('hidden');
+      }
+    }
+
+    if (unlocked) {
+      if (els.authStatusPill) els.authStatusPill.classList.add('hidden');
       els.btnGmailLogin.classList.add('hidden');
       els.userBadge.classList.remove('hidden');
       els.userNameLabel.textContent = authInfo.user.displayName || authInfo.user.email || 'คุณครู';
@@ -462,15 +512,38 @@
       els.btnRefreshHistory.classList.remove('hidden');
       refreshMyHistory();
     } else {
+      if (els.authStatusPill) els.authStatusPill.classList.remove('hidden');
       els.btnGmailLogin.classList.remove('hidden');
       els.userBadge.classList.add('hidden');
       els.btnRefreshHistory.classList.add('hidden');
       els.myHistoryContent.innerHTML =
-        'กด <strong>🔐 เข้าสู่ระบบด้วย Gmail</strong> ด้านบนขวา เพื่อบันทึกและดูประวัติการใช้งานส่วนตัวของคุณ (สถิติรวมด้านบนยังบันทึกให้ตามปกติโดยไม่ต้องล็อกอิน)';
+        'กรุณากด <strong>🔐 เข้าสู่ระบบด้วย Gmail</strong> ด้านบนขวา เพื่อปลดล็อกการคัดลอก Prompt และบันทึกประวัติการใช้งานของคุณ';
+    }
+  }
+
+  async function handleGmailLoginClick(triggerBtn) {
+    try {
+      if (triggerBtn) triggerBtn.disabled = true;
+      els.btnGmailLogin.disabled = true;
+      if (els.btnGateGmailLogin) els.btnGateGmailLogin.disabled = true;
+      const user = await FirebaseService.signInWithGmail();
+      if (user) {
+        showFeedback('เข้าสู่ระบบด้วย Gmail และปลดล็อก Prompt เรียบร้อยครับ!', false);
+      }
+    } catch (err) {
+      showFeedback(err.message || 'ไม่สามารถเข้าสู่ระบบด้วย Gmail ได้', true);
+    } finally {
+      els.btnGmailLogin.disabled = false;
+      if (els.btnGateGmailLogin) els.btnGateGmailLogin.disabled = false;
+      if (triggerBtn) triggerBtn.disabled = false;
     }
   }
 
   async function runLiveGemini() {
+    if (!requireGmailOrWarn()) {
+      els.liveStatus.textContent = 'กรุณาเข้าสู่ระบบด้วย Gmail ก่อนใช้โหมดทดสอบรันสดครับ';
+      return;
+    }
     const apiKey = (els.inputApiKey.value || '').trim();
     const model = (els.inputModelName.value || 'gemini-2.5-flash').trim();
     const promptText = els.promptOutput.textContent;
@@ -524,21 +597,14 @@
   }
 
   function bindEvents() {
-    els.btnGmailLogin.addEventListener('click', async () => {
-      try {
-        els.btnGmailLogin.disabled = true;
-        await FirebaseService.signInWithGmail();
-        showFeedback('เข้าสู่ระบบด้วย Gmail เรียบร้อยครับ!', false);
-      } catch (err) {
-        showFeedback(err.message || 'ไม่สามารถเข้าสู่ระบบด้วย Gmail ได้', true);
-      } finally {
-        els.btnGmailLogin.disabled = false;
-      }
-    });
+    els.btnGmailLogin.addEventListener('click', () => handleGmailLoginClick(els.btnGmailLogin));
+    if (els.btnGateGmailLogin) {
+      els.btnGateGmailLogin.addEventListener('click', () => handleGmailLoginClick(els.btnGateGmailLogin));
+    }
 
     els.btnGmailLogout.addEventListener('click', async () => {
       await FirebaseService.signOutUser();
-      showFeedback('ออกจากระบบ Gmail เรียบร้อยครับ (ยังใช้งานต่อได้ตามปกติ)', false);
+      showFeedback('ออกจากระบบ Gmail เรียบร้อยครับ (กรุณาเข้าสู่ระบบอีกครั้งเมื่อต้องการคัดลอก Prompt)', false);
     });
 
     els.btnRefreshHistory.addEventListener('click', refreshMyHistory);
@@ -641,6 +707,7 @@
     });
 
     els.btnCopyPrompt.addEventListener('click', async () => {
+      if (!requireGmailOrWarn()) return;
       const ok = await copyPromptToClipboard();
       if (ok) {
         trackAction('copy');
@@ -671,6 +738,7 @@
   bindEvents();
   loadMatchingDemo();
   renderStatsSummary(null);
+  renderAuthUI(state.authState);
 
   if (FirebaseService) {
     FirebaseService.init({
