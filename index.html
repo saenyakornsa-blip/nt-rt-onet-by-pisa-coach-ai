@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PISA Coach AI (ป.6 / ม.3) — ถอดรหัสข้อสอบสู่วิธีสอน | ศธจ.นครราชสีมา</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge">วาระ 4.1–4.3 | เตรียมสอบ ป.6 &amp; ม.3 แนว PISA</div>
+        <h1>PISA Coach AI <span class="brand-sub">ผู้ช่วยครูถอดรหัสเกณฑ์คะแนนและสร้างคำถามนำคิด</span></h1>
+        <p class="brand-org">กลุ่มนิเทศ ติดตาม และประเมินผล สำนักงานศึกษาธิการจังหวัดนครราชสีมา · ใช้งานฟรี ไม่ต้องเข้าสู่ระบบ</p>
+      </div>
+      <div class="header-actions">
+        <div id="auth-area" class="auth-area">
+          <button type="button" id="btn-gmail-login" class="btn btn-gmail">
+            🔐 เข้าสู่ระบบด้วย Gmail
+          </button>
+          <div id="user-badge" class="user-badge hidden">
+            <img id="user-avatar" class="user-avatar" alt="" />
+            <span id="user-name-label" class="user-name-label"></span>
+            <button type="button" id="btn-gmail-logout" class="btn-logout" title="ออกจากระบบ">ออก</button>
+          </div>
+        </div>
+        <button type="button" id="btn-presenter" class="btn btn-outline" aria-pressed="false" title="ขยายขนาดตัวอักษรสำหรับแชร์หน้าจอใน Zoom">
+          🖥️ โหมดนำเสนอ
+        </button>
+        <button type="button" id="btn-howto" class="btn btn-outline">
+          💡 วิธีใช้ 30 วินาที
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section id="howto-banner" class="howto-banner hidden" aria-live="polite">
+    <div class="container howto-inner">
+      <div>
+        <strong>หลักการสำคัญ:</strong> เราไม่ใช้ AI เพื่อ "บอกเฉลย" แต่ใช้ AI <strong>ถอดรหัสเกณฑ์คะแนน</strong> และ <strong>สร้างคำถามนำคิด</strong> เพื่อให้นักเรียนทำข้อสอบแนว PISA ได้ด้วยตัวเอง
+        <ol class="howto-steps">
+          <li><strong>ขั้นที่ 1:</strong> เลือกระดับชั้น (ป.6 / ม.3), ด้านความฉลาดรู้ และเป้าหมายการสอน 1 ใน 4 โหมด</li>
+          <li><strong>ขั้นที่ 2:</strong> วางตัวชี้วัด (Test Blueprint) และโจทย์ข้อสอบ — หรือกดปุ่ม <em>โหลดตัวอย่างจำลอง</em> เพื่อดูแนวทาง</li>
+          <li><strong>ขั้นที่ 3:</strong> กด <strong>คัดลอก Prompt</strong> หรือกดเปิดใน <strong>Gemini / ChatGPT / Claude</strong> แล้ววางส่งได้ทันที (ถ้ามีรูปกราฟ/ตาราง ให้แนบรูปในแชท AI ด้วย)</li>
+        </ol>
+      </div>
+      <button type="button" id="btn-close-howto" class="btn-icon" aria-label="ปิดคำแนะนำ">✕</button>
+    </div>
+  </section>
+
+  <main class="container workspace">
+    <!-- LEFT COLUMN: INPUTS (STEP 1 & STEP 2) -->
+    <section class="col-inputs" aria-label="ตั้งค่าบริบทและวางโจทย์ข้อสอบ">
+      <!-- STEP 1 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="step-pill">ขั้นที่ 1</span>
+          <h2>กำหนดบริบทข้อสอบและวิธีสอน (เชื่อมวาระ 4.1–4.2)</h2>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label">1. ระดับชั้น</label>
+          <div class="segmented-group" role="radiogroup" aria-label="ระดับชั้น">
+            <button type="button" class="seg-btn active" data-grade="p6" aria-checked="true">ประถมศึกษาปีที่ 6 (ป.6)</button>
+            <button type="button" class="seg-btn" data-grade="m3" aria-checked="false">มัธยมศึกษาปีที่ 3 (ม.3)</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label">2. ด้านความฉลาดรู้แนว PISA / กลุ่มสาระ</label>
+          <div class="domain-grid" role="radiogroup" aria-label="ด้านความฉลาดรู้">
+            <button type="button" class="choice-card active" data-domain="reading" aria-checked="true">
+              <span class="choice-title">📖 การอ่าน (Reading)</span>
+              <span class="choice-desc">ภาษาไทย / อังกฤษ · จับใจความ ตีความ ประเมินความน่าเชื่อถือ</span>
+            </button>
+            <button type="button" class="choice-card" data-domain="math" aria-checked="false">
+              <span class="choice-title">📐 คณิตศาสตร์ (Math)</span>
+              <span class="choice-desc">แปลงโจทย์ปัญหาชีวิตจริงเป็นแบบจำลอง คำนวณ และให้เหตุผล</span>
+            </button>
+            <button type="button" class="choice-card" data-domain="science" aria-checked="false">
+              <span class="choice-title">🔬 วิทยาศาสตร์ (Science)</span>
+              <span class="choice-desc">อธิบายปรากฏการณ์ สืบเสาะหาความรู้ แปลผลตาราง/กราฟ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label">3. เป้าหมายการสอนที่ต้องการให้ AI ช่วย <span class="label-hint">(เลือก 1 โหมด)</span></label>
+          <div class="mode-grid" role="radiogroup" aria-label="เป้าหมายการสอน">
+            <button type="button" class="choice-card active" data-mode="decoder" aria-checked="true">
+              <span class="choice-title">🎯 ถอดรหัสคะแนนและตัวลวง</span>
+              <span class="choice-desc">ชี้จุดวัดผล ตัวเลือกหลอก และคีย์เวิร์ดที่ต้องมีจึงได้คะแนนเต็ม</span>
+            </button>
+            <button type="button" class="choice-card" data-mode="scaffolding" aria-checked="false">
+              <span class="choice-title">💬 คำถามนำคิด 4 ขั้น</span>
+              <span class="choice-desc">สคริปต์ถามนำหน้าชั้นเรียนให้เด็กแกะโจทย์เป็น (ไม่บอกเฉลยก่อน)</span>
+            </button>
+            <button type="button" class="choice-card" data-mode="parallel" aria-checked="false">
+              <span class="choice-title">🔄 สร้างโจทย์คู่ขนาน</span>
+              <span class="choice-desc">ออกโจทย์แนวคิดเดียวกันบริบทใหม่ 1–2 ข้อ เพื่อฝึกซ้ำทันที</span>
+            </button>
+            <button type="button" class="choice-card" data-mode="remedial" aria-checked="false">
+              <span class="choice-title">🛠️ แผนซ่อมเสริม 10 นาที</span>
+              <span class="choice-desc">วิเคราะห์จุดที่เด็กมักเข้าใจคลาดเคลื่อน และวิธีแก้แบบเร่งด่วน</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="select-item-type" class="field-label">4. ลักษณะข้อสอบ</label>
+          <select id="select-item-type" class="select-input">
+            <option value="auto">ให้ AI วิเคราะห์ตามโจทย์ที่วาง</option>
+            <option value="mc">ปรนัย / เลือกตอบ (4 ตัวเลือก หรือเลือกตอบเชิงซ้อน)</option>
+            <option value="constructed">อัตนัย / เขียนตอบสั้นหรืออธิบายเหตุผล</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="card">
+        <div class="card-header card-header-split">
+          <div class="card-title-wrap">
+            <span class="step-pill">ขั้นที่ 2</span>
+            <h2>ใส่วัตถุดิบข้อสอบ (ตัวชี้วัด &amp; โจทย์)</h2>
+          </div>
+          <button type="button" id="btn-load-demo" class="btn btn-demo">
+            ⚡ โหลดตัวอย่างจำลอง (<span id="demo-badge-label">ป.6 · การอ่าน</span>)
+          </button>
+        </div>
+
+        <div id="demo-notice" class="notice-bar hidden" role="status">
+          <span>📌 กำลังแสดง <strong>ตัวอย่างจำลองแนว PISA</strong> (ไม่ใช่ข้อสอบจริงของ สทศ.) เพื่อใช้สาธิตโครงสร้าง — กดดูผลลัพธ์ตัวอย่างได้ที่แผงด้านขวา</span>
+        </div>
+
+        <div class="form-group">
+          <label for="input-blueprint" class="field-label">
+            ตัวชี้วัด / ผังการสร้างข้อสอบ (Test Blueprint) <span class="label-hint">(ไม่ใส่ก็ได้)</span>
+          </label>
+          <textarea
+            id="input-blueprint"
+            class="text-input"
+            rows="2"
+            placeholder="เช่น ท 1.1 ป.6/3 อ่านเรื่องสั้น ๆ แล้วแยกข้อเท็จจริงและข้อคิดเห็น หรือสมรรถนะการตีความข้อมูล..."
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="input-question" class="field-label">ข้อความโจทย์ข้อสอบและตัวเลือก</label>
+            <button type="button" id="btn-clear-inputs" class="btn-link">ล้างข้อความ</button>
+          </div>
+          <textarea
+            id="input-question"
+            class="text-input"
+            rows="7"
+            placeholder="วางข้อความสถานการณ์ ตารางข้อมูล คำถาม และตัวเลือก ก–ง ที่นี่ (หากไม่มีข้อความ สามารถติ๊กช่องแนบรูปด้านล่างแล้วไปวางรูปภาพใน Gemini/ChatGPT ได้โดยตรง)"
+          ></textarea>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="check-has-image" />
+          <span>📎 โจทย์นี้มีภาพประกอบ กราฟ หรือตาราง — <strong>ฉันจะแนบรูปภาพโจทย์ลงในแชท AI ด้วยตนเอง</strong></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: OUTPUT & SHOWCASE (STEP 3) -->
+    <section class="col-outputs" aria-label="Prompt สำเร็จรูปและตัวอย่างผลลัพธ์">
+      <!-- STEP 3: GENERATED PROMPT -->
+      <div class="card card-sticky-top">
+        <div class="card-header card-header-split">
+          <div class="card-title-wrap">
+            <span class="step-pill step-pill-success">ขั้นที่ 3</span>
+            <h2>Prompt สำเร็จรูป (พร้อมส่งให้ AI)</h2>
+          </div>
+          <span class="status-pill" id="prompt-char-count">0 ตัวอักษร</span>
+        </div>
+
+        <p class="helper-text">
+          ระบบประกอบคำสั่งให้ครบถ้วนโดยอัตโนมัติ (ไม่มีช่อง <code>[วงเล็บ]</code> ให้ต้องตามแก้เอง) กดคัดลอกหรือเปิดส่งต่อเข้า AI ที่คุณครูใช้ได้ทันที
+        </p>
+
+        <pre id="prompt-output" class="prompt-box" tabindex="0" aria-label="ข้อความ Prompt ที่สร้างขึ้น"></pre>
+
+        <div class="action-bar">
+          <button type="button" id="btn-copy-prompt" class="btn btn-primary">
+            📋 คัดลอก Prompt
+          </button>
+          <button type="button" id="btn-open-gemini" class="btn btn-ai btn-gemini">
+            ✨ เปิดใน Gemini
+          </button>
+          <button type="button" id="btn-open-chatgpt" class="btn btn-ai btn-chatgpt">
+            💬 เปิดใน ChatGPT
+          </button>
+          <button type="button" id="btn-open-claude" class="btn btn-ai btn-claude">
+            🧠 เปิดใน Claude
+          </button>
+        </div>
+        <div id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- SHOWCASE, STATS & LIVE RUNNER PANEL -->
+      <div class="card showcase-card">
+        <div class="tab-bar" role="tablist" aria-label="แผงผลลัพธ์ตัวอย่าง สถิติ และทดสอบสด">
+          <button type="button" id="tab-showcase" class="tab-btn active" role="tab" aria-selected="true">
+            📋 ตัวอย่างผลลัพธ์
+          </button>
+          <button type="button" id="tab-stats" class="tab-btn" role="tab" aria-selected="false">
+            📊 สถิติการใช้งาน
+          </button>
+          <button type="button" id="tab-live" class="tab-btn" role="tab" aria-selected="false">
+            ⚡ ทดสอบรันสด (วิทยากร)
+          </button>
+        </div>
+
+        <!-- TAB 1: PRE-BAKED SHOWCASE -->
+        <div id="panel-showcase" class="tab-panel" role="tabpanel">
+          <div id="showcase-content" class="showcase-body"></div>
+        </div>
+
+        <!-- TAB 2: LIVE USAGE STATS -->
+        <div id="panel-stats" class="tab-panel hidden" role="tabpanel">
+          <div id="stats-status-banner" class="helper-text"></div>
+          <div class="stats-grid" id="stats-summary-grid">
+            <div class="stat-box">
+              <div class="stat-value" id="stat-total-events">0</div>
+              <div class="stat-label">ใช้งานทั้งหมด (ครั้ง)</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="stat-total-copies">0</div>
+              <div class="stat-label">คัดลอก Prompt</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="stat-total-ai">0</div>
+              <div class="stat-label">เปิดต่อใน AI</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="stat-grade-split">0 / 0</div>
+              <div class="stat-label">ป.6 / ม.3</div>
+            </div>
+          </div>
+
+          <div class="stats-breakdown" id="stats-breakdown"></div>
+
+          <div class="my-history-section">
+            <div class="label-row">
+              <strong>ประวัติการใช้งานของฉัน (บัญชี Gmail)</strong>
+              <button type="button" id="btn-refresh-history" class="btn-link hidden">รีเฟรช</button>
+            </div>
+            <div id="my-history-content" class="showcase-body">
+              กด <strong>🔐 เข้าสู่ระบบด้วย Gmail</strong> ด้านบนขวา เพื่อบันทึกและดูประวัติการใช้งานส่วนตัวของคุณ
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: OPTIONAL LIVE GEMINI RUNNER -->
+        <div id="panel-live" class="tab-panel hidden" role="tabpanel">
+          <p class="helper-text">
+            โหมดนี้สำหรับวิทยากรหรือผู้ที่มี <strong>Gemini API Key</strong> ต้องการกดทดสอบให้ผลลัพธ์แสดงสดบนหน้าเว็บนี้ทันที
+            (คีย์จะถูกเก็บชั่วคราวในหน่วยความจำแท็บนี้เท่านั้น และหายไปทันทีเมื่อปิดแท็บ)
+          </p>
+          <div class="live-controls">
+            <div class="live-row">
+              <input
+                type="password"
+                id="input-api-key"
+                class="text-input text-input-sm"
+                placeholder="วาง Gemini API Key ชั่วคราว (AIza...)"
+                autocomplete="off"
+              />
+              <input
+                type="text"
+                id="input-model-name"
+                class="text-input text-input-sm model-input"
+                value="gemini-2.5-flash"
+                title="ชื่อโมเดล Gemini"
+                aria-label="ชื่อโมเดล Gemini"
+              />
+            </div>
+            <button type="button" id="btn-run-live" class="btn btn-primary">
+              ⚡ ส่ง Prompt วิเคราะห์สดตรงนี้
+            </button>
+          </div>
+          <div id="live-status" class="helper-text" role="status" aria-live="polite"></div>
+          <div id="live-output" class="showcase-body hidden"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <span>PISA Coach AI · ออกแบบเพื่อการประชุมเตรียมความพร้อมนักเรียน ป.6 และ ม.3 (วาระ 4.1–4.3)</span>
+      <span>ทำงานแบบ Static Web App 100% — เปิดใช้งานแบบ Offline หรือผ่าน GitHub Pages ได้ทันที</span>
+    </div>
+  </footer>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
+  <script src="demo-data.js" defer></script>
+  <script src="prompt-engine.js" defer></script>
+  <script src="firebase-service.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

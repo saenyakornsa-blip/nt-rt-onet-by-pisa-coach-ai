@@ -1,0 +1,22 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "(default)",
+    "location": "asia-southeast1"
+  },
+  "auth": {
+    "providers": {
+      "anonymous": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "PISA Coach AI Korat",
+        "supportEmail": "saenyakorn.sa@gmail.com",
+        "authorizedRedirectUris": [
+          "https://pisa-coach-korat.firebaseapp.com/__/auth/handler",
+          "https://saenyakornsa-blip.github.io",
+          "http://localhost"
+        ]
+      }
+    }
+  }
+}

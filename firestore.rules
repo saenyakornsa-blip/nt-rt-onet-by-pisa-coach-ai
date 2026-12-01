@@ -1,0 +1,303 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — PISA Coach AI (ป.6 / ม.3)
+// ===============================================================
+//
+// Auth Model:
+//   Firebase Authentication is used for all clients (anonymous auth on page
+//   load, with optional upgrade/sign-in via Google Sign-In / Gmail).
+//
+// Collection: users
+// Document ID: {userId} (must match request.auth.uid)
+// Fields:
+//   - uid: string (required, immutable, == userId, <= 128 chars)
+//   - email: string (required, <= 160 chars; may be '' for anonymous users)
+//   - displayName: string (required, <= 120 chars)
+//   - photoURL: string (required, <= 500 chars)
+//   - totalUses: int (required, >= 0)
+//   - createdAt: timestamp (required, immutable on update)
+//   - lastLoginAt: timestamp (required, == request.time)
+//
+// Collection: usage_logs (append-only)
+// Document ID: {logId} (auto-generated)
+// Fields:
+//   - uid: string (required, == request.auth.uid, <= 128 chars)
+//   - authProvider: string (required, in ['google.com', 'anonymous'])
+//   - userEmail: string (required, <= 160 chars)
+//   - userName: string (required, <= 120 chars)
+//   - action: string (required, in ['copy', 'open_gemini', 'open_chatgpt', 'open_claude', 'live_run'])
+//   - grade: string (required, in ['p6', 'm3'])
+//   - domain: string (required, in ['reading', 'math', 'science'])
+//   - mode: string (required, in ['decoder', 'scaffolding', 'parallel', 'remedial'])
+//   - itemType: string (required, in ['auto', 'mc', 'constructed'])
+//   - isDemo: bool (required)
+//   - hasImage: bool (required)
+//   - createdAt: timestamp (required, == request.time)
+//
+// Collection: stats_summary
+// Document ID: 'global' (singleton aggregate counter document, zero PII)
+// Fields:
+//   - totalEvents: int (required, [0..1] on create, +0/+1 on update)
+//   - totalCopies: int (required, [0..1] on create, +0/+1 on update)
+//   - totalAiOpens: int (required, [0..1] on create, +0/+1 on update)
+//   - totalLiveRuns: int (required, [0..1] on create, +0/+1 on update)
+//   - grade_p6: int (required, [0..1] on create, +0/+1 on update)
+//   - grade_m3: int (required, [0..1] on create, +0/+1 on update)
+//   - domain_reading: int (required, [0..1] on create, +0/+1 on update)
+//   - domain_math: int (required, [0..1] on create, +0/+1 on update)
+//   - domain_science: int (required, [0..1] on create, +0/+1 on update)
+//   - mode_decoder: int (required, [0..1] on create, +0/+1 on update)
+//   - mode_scaffolding: int (required, [0..1] on create, +0/+1 on update)
+//   - mode_parallel: int (required, [0..1] on create, +0/+1 on update)
+//   - mode_remedial: int (required, [0..1] on create, +0/+1 on update)
+//   - updatedAt: timestamp (required, == request.time)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated (anonymous or Google Sign-In)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller owns the user-scoped document path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the caller owns an existing document via its uid field
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
+    // Verify uid matches the caller on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid cannot be reassigned on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate all required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate no extraneous fields exist
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate exact schema (both required and only allowed keys)
+    function hasExactFields(fields) {
+      return hasRequiredFields(fields) && hasOnlyAllowedFields(fields);
+    }
+
+    // Validate string type and maximum length bound (DoS / 1MB protection)
+    function isValidString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // Ensure specified immutable fields were not altered on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function userFields() {
+      return [
+        'uid',
+        'email',
+        'displayName',
+        'photoURL',
+        'totalUses',
+        'createdAt',
+        'lastLoginAt'
+      ];
+    }
+
+    // Shared validator called on BOTH create and update for users/{userId}
+    function isValidUser(data, userId) {
+      return hasExactFields(userFields()) &&
+        data.uid is string &&
+        data.uid.size() <= 128 &&
+        data.uid == userId &&
+        isValidString(data.email, 160) &&
+        isValidString(data.displayName, 120) &&
+        isValidString(data.photoURL, 500) &&
+        data.totalUses is int &&
+        data.totalUses >= 0 &&
+        data.createdAt is timestamp &&
+        data.lastLoginAt is timestamp &&
+        data.lastLoginAt == request.time;
+    }
+
+    function usageLogFields() {
+      return [
+        'uid',
+        'authProvider',
+        'userEmail',
+        'userName',
+        'action',
+        'grade',
+        'domain',
+        'mode',
+        'itemType',
+        'isDemo',
+        'hasImage',
+        'createdAt'
+      ];
+    }
+
+    // Validator for append-only usage_logs/{logId}
+    function isValidUsageLog(data) {
+      return hasExactFields(usageLogFields()) &&
+        data.uid is string &&
+        data.uid.size() <= 128 &&
+        data.uid == request.auth.uid &&
+        data.authProvider is string &&
+        data.authProvider in ['google.com', 'anonymous'] &&
+        isValidString(data.userEmail, 160) &&
+        isValidString(data.userName, 120) &&
+        data.action is string &&
+        data.action in ['copy', 'open_gemini', 'open_chatgpt', 'open_claude', 'live_run'] &&
+        data.grade is string &&
+        data.grade in ['p6', 'm3'] &&
+        data.domain is string &&
+        data.domain in ['reading', 'math', 'science'] &&
+        data.mode is string &&
+        data.mode in ['decoder', 'scaffolding', 'parallel', 'remedial'] &&
+        data.itemType is string &&
+        data.itemType in ['auto', 'mc', 'constructed'] &&
+        data.isDemo is bool &&
+        data.hasImage is bool &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function statsSummaryFields() {
+      return [
+        'totalEvents',
+        'totalCopies',
+        'totalAiOpens',
+        'totalLiveRuns',
+        'grade_p6',
+        'grade_m3',
+        'domain_reading',
+        'domain_math',
+        'domain_science',
+        'mode_decoder',
+        'mode_scaffolding',
+        'mode_parallel',
+        'mode_remedial',
+        'updatedAt'
+      ];
+    }
+
+    function isValidStatsCounterInitial(val) {
+      return val is int && val >= 0 && val <= 1;
+    }
+
+    function isValidStatsCounterIncrement(newVal, oldVal) {
+      return newVal is int &&
+        oldVal is int &&
+        newVal >= oldVal &&
+        newVal <= oldVal + 1;
+    }
+
+    function isValidStatsSummaryCreate(data) {
+      return hasExactFields(statsSummaryFields()) &&
+        isValidStatsCounterInitial(data.totalEvents) &&
+        isValidStatsCounterInitial(data.totalCopies) &&
+        isValidStatsCounterInitial(data.totalAiOpens) &&
+        isValidStatsCounterInitial(data.totalLiveRuns) &&
+        isValidStatsCounterInitial(data.grade_p6) &&
+        isValidStatsCounterInitial(data.grade_m3) &&
+        isValidStatsCounterInitial(data.domain_reading) &&
+        isValidStatsCounterInitial(data.domain_math) &&
+        isValidStatsCounterInitial(data.domain_science) &&
+        isValidStatsCounterInitial(data.mode_decoder) &&
+        isValidStatsCounterInitial(data.mode_scaffolding) &&
+        isValidStatsCounterInitial(data.mode_parallel) &&
+        isValidStatsCounterInitial(data.mode_remedial) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidStatsSummaryUpdate(newData, oldData) {
+      return hasExactFields(statsSummaryFields()) &&
+        isValidStatsCounterIncrement(newData.totalEvents, oldData.totalEvents) &&
+        isValidStatsCounterIncrement(newData.totalCopies, oldData.totalCopies) &&
+        isValidStatsCounterIncrement(newData.totalAiOpens, oldData.totalAiOpens) &&
+        isValidStatsCounterIncrement(newData.totalLiveRuns, oldData.totalLiveRuns) &&
+        isValidStatsCounterIncrement(newData.grade_p6, oldData.grade_p6) &&
+        isValidStatsCounterIncrement(newData.grade_m3, oldData.grade_m3) &&
+        isValidStatsCounterIncrement(newData.domain_reading, oldData.domain_reading) &&
+        isValidStatsCounterIncrement(newData.domain_math, oldData.domain_math) &&
+        isValidStatsCounterIncrement(newData.domain_science, oldData.domain_science) &&
+        isValidStatsCounterIncrement(newData.mode_decoder, oldData.mode_decoder) &&
+        isValidStatsCounterIncrement(newData.mode_scaffolding, oldData.mode_scaffolding) &&
+        isValidStatsCounterIncrement(newData.mode_parallel, oldData.mode_parallel) &&
+        isValidStatsCounterIncrement(newData.mode_remedial, oldData.mode_remedial) &&
+        newData.updatedAt is timestamp &&
+        newData.updatedAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Teacher profile documents (strictly private to the owning user)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        isValidUser(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        isValidUser(request.resource.data, userId);
+      allow delete: if false;
+    }
+
+    // 2. Append-only teacher prompt usage logs (readable only by the owner)
+    match /usage_logs/{logId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidUsageLog(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // 3. Public live stats aggregate singleton ('global') — non-PII counters only
+    match /stats_summary/{docId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+        docId == 'global' &&
+        isValidStatsSummaryCreate(request.resource.data);
+      allow update: if isAuthenticated() &&
+        docId == 'global' &&
+        isValidStatsSummaryUpdate(request.resource.data, resource.data);
+      allow delete: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
