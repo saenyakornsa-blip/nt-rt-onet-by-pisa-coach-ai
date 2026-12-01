@@ -1,55 +1,59 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model — PISA & Blueprint Coach AI (V2)
+// Assumed Data Model — PISA & Blueprint Coach AI (V2 + Admin Backend)
 // Covers RT ป.1, NT ป.3, O-NET ป.6, O-NET ม.3, and O-NET ม.6
 // (with legacy V1 stats_summary/global compatibility preserved)
 // ===============================================================
 //
-// Auth Model:
-//   Anonymous Auth may be initialized on page load for read-only / UI state,
-//   while all Firestore writes and personal profile/log reads strictly require
-//   a verified Google/Gmail Sign-In (`sign_in_provider == 'google.com'`).
+// Auth & Admin Model:
+//   - Google/Gmail Sign-In (`sign_in_provider == 'google.com'`) is required for
+//     all Firestore writes and personal profile/log reads.
+//   - Root Admin: verified email 'saenyakorn.sa@gmail.com' with Google Sign-In.
+//   - Co-Admins: delegated via `admin_roles/{userId}` (Root Admin managed).
+//
+// Collection: admin_roles
+// Document ID: {userId} (co-admin UID)
+// Fields:
+//   - uid: string (required, == userId)
+//   - email: string (required, <= 160 chars)
+//   - grantedBy: string (required, == request.auth.uid)
+//   - createdAt: timestamp (required, == request.time)
 //
 // Collection: users
 // Document ID: {userId} (must match request.auth.uid)
-// Fields:
+// Required core fields (7):
 //   - uid: string (required, immutable, == userId, <= 128 chars)
 //   - email: string (required, <= 160 chars)
 //   - displayName: string (required, <= 120 chars)
 //   - photoURL: string (required, <= 500 chars)
-//   - totalUses: int (required, >= 0)
-//   - createdAt: timestamp (required, immutable on update)
-//   - lastLoginAt: timestamp (required, == request.time)
+//   - totalUses: int (required, == 0 on create, +0/+1 on update, >= 0)
+//   - createdAt: timestamp (required, == request.time on create, immutable)
+//   - lastLoginAt: timestamp (required, == request.time on create/login)
+// Optional profile & admin fields (12; 19 keys total allowed):
+//   - fullName: string (<= 120 chars)
+//   - school: string (<= 160 chars)
+//   - affiliation: string (<= 120 chars)
+//   - teachingGrade: string (<= 80 chars)
+//   - teachingSubject: string (<= 120 chars)
+//   - teachingHoursPerWeek: int | float (0..100)
+//   - otherNote: string (<= 500 chars)
+//   - profileCompleted: bool
+//   - role: string in ['teacher', 'supervisor', 'admin'] (owner-immutable)
+//   - accountStatus: string in ['active', 'suspended'] (owner-immutable)
+//   - adminNote: string (<= 500 chars, owner-immutable)
+//   - updatedAt: timestamp (== request.time when written)
 //
 // Collection: usage_logs (append-only, V2 schema)
 // Document ID: {logId} (auto-generated)
-// Fields:
-//   - uid: string (required, == request.auth.uid, <= 128 chars)
-//   - authProvider: string (required, == 'google')
-//   - userEmail: string (required, 1..200 chars)
-//   - userName: string (required, <= 120 chars)
-//   - action: string (required, in ['copy', 'open_ai', 'run_live_ai'])
-//   - exam: string (required, in ['rt_p1', 'nt_p3', 'onet_p6', 'onet_m3', 'onet_m6'])
-//   - subject: string (required, in ['rt_oral', 'rt_comp', 'thai', 'eng', 'math', 'science', 'soc'])
-//   - mode: string (required, in ['decoder', 'scaffolding', 'parallel', 'remedial'])
-//   - itemFormat: string (required, in ['auto', 'mc', 'mc_5_1', 'mc_5_2', 'complex_mc', 'matching', 'ordering', 'gridin', 'constructed', 'performance'])
-//   - isDemo: bool (required)
-//   - hasImage: bool (required)
-//   - createdAt: timestamp (required, == request.time)
+// Fields (12):
+//   - uid, authProvider ('google'), userEmail (1..200), userName (<= 120),
+//     action, exam, subject, mode, itemFormat, isDemo, hasImage, createdAt
 //
 // Collection: stats_summary
-// Document ID: 'v2_global' (V2 singleton aggregate counter document, zero PII)
-// Fields (21 keys):
-//   - totalEvents: int (required, == 1 on create, +1 on update)
-//   - totalCopies, totalAiOpens, totalLiveRuns: int (required, [0..1], sum == 1)
-//   - exam_rt_p1, exam_nt_p3, exam_onet_p6, exam_onet_m3, exam_onet_m6: int (required, [0..1], sum == 1)
-//   - subj_rt_oral, subj_rt_comp, subj_thai, subj_eng, subj_math, subj_science, subj_soc: int (required, [0..1], sum == 1)
-//   - mode_decoder, mode_scaffolding, mode_parallel, mode_remedial: int (required, [0..1], sum == 1)
-//   - updatedAt: timestamp (required, == request.time)
-//
-// Legacy Document ID: 'global' (V1 singleton aggregate counter document, 14 keys)
-//   Preserved for backward compatibility.
+// Document IDs: 'v2_global' (21 keys) and legacy 'global' (14 keys)
+//   Public read (`allow read: if true;`), Google-signed-in writes with
+//   strict per-request +1 / delta-sum invariants.
 //
 // ===============================================================
 
@@ -60,7 +64,7 @@ service cloud.firestore {
     // Helper Functions
     // ===============================================================
 
-    // Check if the caller is signed in with any Firebase Auth session
+    // Check if the caller has any Firebase Auth session
     function isSignedIn() {
       return request.auth != null;
     }
@@ -69,6 +73,20 @@ service cloud.firestore {
     function isGoogleSignedIn() {
       return isSignedIn() &&
         request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    // Check if the caller is the verified Root Admin
+    function isRootAdmin() {
+      return isGoogleSignedIn() &&
+        request.auth.token.email == 'saenyakorn.sa@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    // Check if the caller is Root Admin or a delegated Co-Admin
+    function isAdmin() {
+      return isRootAdmin() ||
+        (isGoogleSignedIn() &&
+         exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid)));
     }
 
     // Check if the caller owns the user-scoped document path
@@ -117,7 +135,22 @@ service cloud.firestore {
     // Domain Validators
     // ===============================================================
 
-    function userFields() {
+    function adminRoleFields() {
+      return ['uid', 'email', 'grantedBy', 'createdAt'];
+    }
+
+    function isValidAdminRole(data, userId) {
+      return hasExactFields(adminRoleFields()) &&
+        data.uid is string &&
+        data.uid == userId &&
+        isValidString(data.email, 160) &&
+        data.grantedBy is string &&
+        data.grantedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function userCoreFields() {
       return [
         'uid',
         'email',
@@ -129,9 +162,34 @@ service cloud.firestore {
       ];
     }
 
+    function userAllowedFields() {
+      return [
+        'uid',
+        'email',
+        'displayName',
+        'photoURL',
+        'totalUses',
+        'createdAt',
+        'lastLoginAt',
+        'fullName',
+        'school',
+        'affiliation',
+        'teachingGrade',
+        'teachingSubject',
+        'teachingHoursPerWeek',
+        'otherNote',
+        'profileCompleted',
+        'role',
+        'accountStatus',
+        'adminNote',
+        'updatedAt'
+      ];
+    }
+
     // Shared validator called on BOTH create and update for users/{userId}
     function isValidUser(data, userId) {
-      return hasExactFields(userFields()) &&
+      return hasRequiredFields(userCoreFields()) &&
+        hasOnlyAllowedFields(userAllowedFields()) &&
         data.uid is string &&
         data.uid.size() <= 128 &&
         data.uid == userId &&
@@ -142,7 +200,74 @@ service cloud.firestore {
         data.totalUses >= 0 &&
         data.createdAt is timestamp &&
         data.lastLoginAt is timestamp &&
-        data.lastLoginAt == request.time;
+        (!('fullName' in data) || isValidString(data.fullName, 120)) &&
+        (!('school' in data) || isValidString(data.school, 160)) &&
+        (!('affiliation' in data) || isValidString(data.affiliation, 120)) &&
+        (!('teachingGrade' in data) || isValidString(data.teachingGrade, 80)) &&
+        (!('teachingSubject' in data) || isValidString(data.teachingSubject, 120)) &&
+        (!('teachingHoursPerWeek' in data) ||
+          ((data.teachingHoursPerWeek is int || data.teachingHoursPerWeek is float) &&
+           data.teachingHoursPerWeek >= 0 &&
+           data.teachingHoursPerWeek <= 100)) &&
+        (!('otherNote' in data) || isValidString(data.otherNote, 500)) &&
+        (!('profileCompleted' in data) || data.profileCompleted is bool) &&
+        (!('role' in data) ||
+          (data.role is string && data.role in ['teacher', 'supervisor', 'admin'])) &&
+        (!('accountStatus' in data) ||
+          (data.accountStatus is string && data.accountStatus in ['active', 'suspended'])) &&
+        (!('adminNote' in data) || isValidString(data.adminNote, 500)) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidUserCreateConstraints(data) {
+      return data.totalUses == 0 &&
+        data.createdAt == request.time &&
+        data.lastLoginAt == request.time &&
+        (!('updatedAt' in data) || data.updatedAt == request.time) &&
+        (!('accountStatus' in data) || data.accountStatus == 'active') &&
+        (!('role' in data) || data.role == 'teacher' || (isRootAdmin() && data.role == 'admin')) &&
+        (!('adminNote' in data) || data.adminNote == '');
+    }
+
+    function isValidUpdatedAtOnUpdate(newData, oldData) {
+      return !('updatedAt' in newData) ||
+        newData.updatedAt == request.time ||
+        ('updatedAt' in oldData && newData.updatedAt == oldData.updatedAt);
+    }
+
+    function isOwnerProtectedUserFieldsUnchanged(newData, oldData) {
+      return (
+          ('role' in oldData && 'role' in newData && newData.role == oldData.role) ||
+          (!('role' in oldData) &&
+            (!('role' in newData) || newData.role == 'teacher' || (isRootAdmin() && newData.role == 'admin')))
+        ) &&
+        (
+          ('accountStatus' in oldData && 'accountStatus' in newData && newData.accountStatus == oldData.accountStatus) ||
+          (!('accountStatus' in oldData) &&
+            (!('accountStatus' in newData) || newData.accountStatus == 'active'))
+        ) &&
+        (
+          ('adminNote' in oldData && 'adminNote' in newData && newData.adminNote == oldData.adminNote) ||
+          (!('adminNote' in oldData) &&
+            (!('adminNote' in newData) || newData.adminNote == ''))
+        );
+    }
+
+    function isValidUserUpdate(newData, oldData, userId) {
+      return isValidUser(newData, userId) &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        (newData.totalUses == oldData.totalUses || newData.totalUses == oldData.totalUses + 1) &&
+        isValidUpdatedAtOnUpdate(newData, oldData) &&
+        (
+          (isAdmin() &&
+            (newData.lastLoginAt == oldData.lastLoginAt ||
+             (isOwner(userId) && newData.lastLoginAt == request.time))) ||
+          (isOwner(userId) &&
+            isGoogleSignedIn() &&
+            (newData.lastLoginAt == request.time || newData.lastLoginAt == oldData.lastLoginAt) &&
+            isOwnerProtectedUserFieldsUnchanged(newData, oldData))
+        );
     }
 
     function usageLogFields() {
@@ -367,31 +492,35 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // 1. Teacher profile documents (strictly private to the owning Google-signed-in user)
+    // 1. Delegated Co-Admin roles (managed exclusively by Root Admin)
+    match /admin_roles/{userId} {
+      allow read: if isGoogleSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if isRootAdmin() && isValidAdminRole(request.resource.data, userId);
+      allow delete: if isRootAdmin();
+    }
+
+    // 2. Teacher profile documents (readable/updatable by owning teacher or Admin; deletable by Admin except self)
     match /users/{userId} {
-      allow read: if isOwner(userId) && isGoogleSignedIn();
+      allow read: if isAdmin() || (isOwner(userId) && isGoogleSignedIn());
       allow create: if isOwner(userId) &&
         isGoogleSignedIn() &&
         uidUnchanged() &&
-        isValidUser(request.resource.data, userId);
-      allow update: if isOwner(userId) &&
-        isGoogleSignedIn() &&
-        uidNotModified() &&
-        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
-        isValidUser(request.resource.data, userId);
-      allow delete: if false;
+        isValidUser(request.resource.data, userId) &&
+        isValidUserCreateConstraints(request.resource.data);
+      allow update: if isValidUserUpdate(request.resource.data, resource.data, userId);
+      allow delete: if isAdmin() && userId != request.auth.uid;
     }
 
-    // 2. Append-only teacher prompt usage logs (Google-signed-in owner only)
+    // 3. Append-only teacher prompt usage logs (readable by owner or Admin; Google-signed-in create)
     match /usage_logs/{logId} {
-      allow read: if isGoogleSignedIn() && resource.data.uid == request.auth.uid;
+      allow read: if isAdmin() || (isGoogleSignedIn() && resource.data.uid == request.auth.uid);
       allow create: if isGoogleSignedIn() &&
         uidUnchanged() &&
         isValidUsageLog(request.resource.data);
       allow update, delete: if false;
     }
 
-    // 3. Public live stats aggregate singletons ('v2_global' and legacy 'global') — public read, Google-signed-in writes
+    // 4. Public live stats aggregate singletons ('v2_global' and legacy 'global') — public read, Google-signed-in writes
     match /stats_summary/{docId} {
       allow read: if true;
       allow create: if isGoogleSignedIn() && (

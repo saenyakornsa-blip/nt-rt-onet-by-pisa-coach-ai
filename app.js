@@ -20,6 +20,12 @@
     remedial: '🛠️ ซ่อมเสริม'
   };
 
+  const ROLE_LABELS = {
+    teacher: 'ครูผู้สอน',
+    supervisor: 'ศึกษานิเทศก์',
+    admin: 'ผู้ดูแลระบบ (Admin)'
+  };
+
   const state = {
     exam: 'onet_p6',
     subject: 'thai',
@@ -30,11 +36,18 @@
     hasImage: false,
     isDemoLoaded: false,
     isCustomText: false,
+    adminMembers: [],
+    adminLogs: [],
+    adminLoadedOnce: false,
     authState: {
       status: 'pending',
       message: '',
       user: null,
+      profile: null,
       isGoogle: false,
+      isAdmin: false,
+      isRootAdmin: false,
+      isSuspended: false,
       isFile: window.location && window.location.protocol === 'file:',
       isInApp: /\b(Line|FBAN|FBAV|Instagram|MicroMessenger)\b/i.test((navigator && navigator.userAgent) || '')
     }
@@ -46,15 +59,16 @@
     userBadge: document.getElementById('user-badge'),
     userAvatar: document.getElementById('user-avatar'),
     userNameLabel: document.getElementById('user-name-label'),
+    userRoleTag: document.getElementById('user-role-tag'),
+    btnOpenProfile: document.getElementById('btn-open-profile'),
     btnGmailLogout: document.getElementById('btn-gmail-logout'),
-    promptGateWrap: document.getElementById('prompt-gate-wrap'),
-    authGateOverlay: document.getElementById('auth-gate-overlay'),
-    authGateEnvNote: document.getElementById('auth-gate-env-note'),
-    btnGateGmailLogin: document.getElementById('btn-gate-gmail-login'),
+    btnOpenAdmin: document.getElementById('btn-open-admin'),
     btnPresenter: document.getElementById('btn-presenter'),
     btnHowto: document.getElementById('btn-howto'),
     btnCloseHowto: document.getElementById('btn-close-howto'),
     howtoBanner: document.getElementById('howto-banner'),
+    profileNudgeBanner: document.getElementById('profile-nudge-banner'),
+    btnNudgeFillProfile: document.getElementById('btn-nudge-fill-profile'),
     examBtns: document.querySelectorAll('[data-exam]'),
     examMetaNote: document.getElementById('exam-meta-note'),
     subjectGrid: document.getElementById('subject-grid'),
@@ -69,6 +83,10 @@
     inputQuestion: document.getElementById('input-question'),
     btnClearInputs: document.getElementById('btn-clear-inputs'),
     checkHasImage: document.getElementById('check-has-image'),
+    promptGateWrap: document.getElementById('prompt-gate-wrap'),
+    authGateOverlay: document.getElementById('auth-gate-overlay'),
+    authGateEnvNote: document.getElementById('auth-gate-env-note'),
+    btnGateGmailLogin: document.getElementById('btn-gate-gmail-login'),
     promptOutput: document.getElementById('prompt-output'),
     promptCharCount: document.getElementById('prompt-char-count'),
     btnCopyPrompt: document.getElementById('btn-copy-prompt'),
@@ -77,25 +95,90 @@
     btnOpenClaude: document.getElementById('btn-open-claude'),
     copyFeedback: document.getElementById('copy-feedback'),
     tabShowcase: document.getElementById('tab-showcase'),
-    tabStats: document.getElementById('tab-stats'),
+    tabProfile: document.getElementById('tab-profile'),
     tabLive: document.getElementById('tab-live'),
     panelShowcase: document.getElementById('panel-showcase'),
-    panelStats: document.getElementById('panel-stats'),
+    panelProfile: document.getElementById('panel-profile'),
     panelLive: document.getElementById('panel-live'),
     showcaseContent: document.getElementById('showcase-content'),
-    statsStatusBanner: document.getElementById('stats-status-banner'),
-    statTotalEvents: document.getElementById('stat-total-events'),
-    statTotalCopies: document.getElementById('stat-total-copies'),
-    statTotalAi: document.getElementById('stat-total-ai'),
-    statTotalLive: document.getElementById('stat-total-live'),
-    statsBreakdown: document.getElementById('stats-breakdown'),
+    profileGuestBox: document.getElementById('profile-guest-box'),
+    btnProfileGmailLogin: document.getElementById('btn-profile-gmail-login'),
+    profileMemberBox: document.getElementById('profile-member-box'),
+    profileAvatar: document.getElementById('profile-avatar'),
+    profileGoogleName: document.getElementById('profile-google-name'),
+    profileGoogleEmail: document.getElementById('profile-google-email'),
+    profileRoleBadge: document.getElementById('profile-role-badge'),
+    profileStatusBadge: document.getElementById('profile-status-badge'),
+    profileTotalUses: document.getElementById('profile-total-uses'),
+    profileForm: document.getElementById('profile-form'),
+    profileFullname: document.getElementById('profile-fullname'),
+    profileSchool: document.getElementById('profile-school'),
+    profileAffiliation: document.getElementById('profile-affiliation'),
+    profileGrade: document.getElementById('profile-grade'),
+    profileSubject: document.getElementById('profile-subject'),
+    profileHours: document.getElementById('profile-hours'),
+    profileOtherNote: document.getElementById('profile-other-note'),
+    btnSaveProfile: document.getElementById('btn-save-profile'),
+    profileSaveStatus: document.getElementById('profile-save-status'),
     btnRefreshHistory: document.getElementById('btn-refresh-history'),
     myHistoryContent: document.getElementById('my-history-content'),
     inputApiKey: document.getElementById('input-api-key'),
     inputModelName: document.getElementById('input-model-name'),
     btnRunLive: document.getElementById('btn-run-live'),
     liveStatus: document.getElementById('live-status'),
-    liveOutput: document.getElementById('live-output')
+    liveOutput: document.getElementById('live-output'),
+    // Bottom usage statistics section
+    statsStatusBanner: document.getElementById('stats-status-banner'),
+    statTotalEvents: document.getElementById('stat-total-events'),
+    statTotalCopies: document.getElementById('stat-total-copies'),
+    statTotalAi: document.getElementById('stat-total-ai'),
+    statTotalLive: document.getElementById('stat-total-live'),
+    statsExamBars: document.getElementById('stats-exam-bars'),
+    statsSubjectBars: document.getElementById('stats-subject-bars'),
+    statsModeBars: document.getElementById('stats-mode-bars'),
+    // Admin dashboard section & modal
+    adminSection: document.getElementById('admin-section'),
+    adminStatusBanner: document.getElementById('admin-status-banner'),
+    btnAdminRefresh: document.getElementById('btn-admin-refresh'),
+    btnAdminExportUsers: document.getElementById('btn-admin-export-users'),
+    btnAdminClose: document.getElementById('btn-admin-close'),
+    adminKpiTotal: document.getElementById('admin-kpi-total'),
+    adminKpiCompleted: document.getElementById('admin-kpi-completed'),
+    adminKpiActive: document.getElementById('admin-kpi-active'),
+    adminKpiAvgHours: document.getElementById('admin-kpi-avg-hours'),
+    adminKpiUses: document.getElementById('admin-kpi-uses'),
+    adminTabMembers: document.getElementById('admin-tab-members'),
+    adminTabLogs: document.getElementById('admin-tab-logs'),
+    adminMemberCount: document.getElementById('admin-member-count'),
+    adminPanelMembers: document.getElementById('admin-panel-members'),
+    adminPanelLogs: document.getElementById('admin-panel-logs'),
+    adminSearchInput: document.getElementById('admin-search-input'),
+    adminFilterGrade: document.getElementById('admin-filter-grade'),
+    adminFilterRole: document.getElementById('admin-filter-role'),
+    adminFilterStatus: document.getElementById('admin-filter-status'),
+    adminMembersTbody: document.getElementById('admin-members-tbody'),
+    adminLogSearch: document.getElementById('admin-log-search'),
+    btnAdminExportLogs: document.getElementById('btn-admin-export-logs'),
+    adminLogsTbody: document.getElementById('admin-logs-tbody'),
+    adminEditModal: document.getElementById('admin-edit-modal'),
+    btnAdminCloseModal: document.getElementById('btn-admin-close-modal'),
+    adminEditEmailLabel: document.getElementById('admin-edit-email-label'),
+    adminEditForm: document.getElementById('admin-edit-form'),
+    editUid: document.getElementById('edit-uid'),
+    editFullname: document.getElementById('edit-fullname'),
+    editSchool: document.getElementById('edit-school'),
+    editAffiliation: document.getElementById('edit-affiliation'),
+    editGrade: document.getElementById('edit-grade'),
+    editSubject: document.getElementById('edit-subject'),
+    editHours: document.getElementById('edit-hours'),
+    editRole: document.getElementById('edit-role'),
+    editStatus: document.getElementById('edit-status'),
+    editOtherNote: document.getElementById('edit-other-note'),
+    editAdminNote: document.getElementById('edit-admin-note'),
+    adminModalStatus: document.getElementById('admin-modal-status'),
+    btnAdminDeleteMember: document.getElementById('btn-admin-delete-member'),
+    btnAdminCancelModal: document.getElementById('btn-admin-cancel-modal'),
+    btnAdminSaveMember: document.getElementById('btn-admin-save-member')
   };
 
   function escapeHtml(str) {
@@ -128,7 +211,6 @@
 
     lines.forEach((rawLine) => {
       const trimmed = rawLine.trimEnd().trim();
-
       if (!trimmed) {
         closeList();
         return;
@@ -169,6 +251,16 @@
 
     closeList();
     return html.join('\n');
+  }
+
+  function formatTimestamp(ts) {
+    if (!ts || typeof ts.toDate !== 'function') return 'เมื่อสักครู่';
+    return ts.toDate().toLocaleString('th-TH', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
   }
 
   function getBlueprintKey() {
@@ -319,6 +411,23 @@
     }, 5000);
   }
 
+  function isUnlocked() {
+    return Boolean(state.authState && state.authState.isGoogle && state.authState.user && !state.authState.isSuspended);
+  }
+
+  function requireGmailOrWarn() {
+    if (isUnlocked()) return true;
+    if (state.authState && state.authState.isSuspended) {
+      showFeedback('บัญชีของคุณถูกระงับการใช้งานชั่วคราว กรุณาติดต่อผู้ดูแลระบบ (ศธจ.นครราชสีมา)', true);
+      return false;
+    }
+    showFeedback('กรุณาเข้าสู่ระบบด้วย Gmail ด้านบนขวาหรือปุ่มปลดล็อกก่อนคัดลอกและส่งต่อ Prompt ครับ', true);
+    if (els.authGateOverlay) {
+      els.authGateOverlay.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    return false;
+  }
+
   function trackAction(action) {
     if (!FirebaseService) return;
     FirebaseService.recordUsage({
@@ -331,22 +440,15 @@
       hasImage: state.hasImage
     }).then(() => {
       if (state.authState.isGoogle) {
+        if (state.authState.profile) {
+          els.profileTotalUses.textContent = (state.authState.profile.totalUses || 0).toLocaleString('th-TH');
+        }
         refreshMyHistory();
+        if (state.authState.isAdmin && !els.adminSection.classList.contains('hidden')) {
+          refreshAdminDashboard();
+        }
       }
     });
-  }
-
-  function isUnlocked() {
-    return Boolean(state.authState && state.authState.isGoogle && state.authState.user);
-  }
-
-  function requireGmailOrWarn() {
-    if (isUnlocked()) return true;
-    showFeedback('กรุณาเข้าสู่ระบบด้วย Gmail ด้านบนขวาหรือปุ่มปลดล็อกก่อนคัดลอกและส่งต่อ Prompt ครับ', true);
-    if (els.authGateOverlay) {
-      els.authGateOverlay.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    return false;
   }
 
   async function copyPromptToClipboard() {
@@ -405,7 +507,7 @@
   function switchTab(tabName) {
     const tabs = [
       { name: 'showcase', btn: els.tabShowcase, panel: els.panelShowcase },
-      { name: 'stats', btn: els.tabStats, panel: els.panelStats },
+      { name: 'profile', btn: els.tabProfile, panel: els.panelProfile },
       { name: 'live', btn: els.tabLive, panel: els.panelLive }
     ];
     tabs.forEach((t) => {
@@ -414,9 +516,25 @@
       t.btn.setAttribute('aria-selected', active ? 'true' : 'false');
       t.panel.classList.toggle('hidden', !active);
     });
-    if (tabName === 'stats' && state.authState.isGoogle) {
+    if (tabName === 'profile' && state.authState.isGoogle) {
       refreshMyHistory();
     }
+  }
+
+  function renderBarList(container, items) {
+    if (!container) return;
+    const maxVal = Math.max(1, ...items.map((it) => it.value));
+    container.innerHTML = items
+      .map((it) => {
+        const pct = Math.round((it.value / maxVal) * 100);
+        return [
+          '<div class="stats-bar-row">',
+          `<div class="stats-bar-head"><span>${escapeHtml(it.label)}</span><strong>${it.value.toLocaleString('th-TH')}</strong></div>`,
+          `<div class="stats-bar-track"><div class="stats-bar-fill" style="width:${pct}%"></div></div>`,
+          '</div>'
+        ].join('');
+      })
+      .join('');
   }
 
   function renderStatsSummary(data) {
@@ -426,11 +544,30 @@
     els.statTotalAi.textContent = (d.totalAiOpens || 0).toLocaleString('th-TH');
     els.statTotalLive.textContent = (d.totalLiveRuns || 0).toLocaleString('th-TH');
 
-    els.statsBreakdown.innerHTML = [
-      `<strong>แยกตามระดับสอบ:</strong> RT ป.1 <strong>${d.exam_rt_p1 || 0}</strong> · NT ป.3 <strong>${d.exam_nt_p3 || 0}</strong> · O-NET ป.6 <strong>${d.exam_onet_p6 || 0}</strong> · O-NET ม.3 <strong>${d.exam_onet_m3 || 0}</strong> · O-NET ม.6 <strong>${d.exam_onet_m6 || 0}</strong>`,
-      `<br><strong>แยกตามวิชา:</strong> ไทย <strong>${d.subj_thai || 0}</strong> · อังกฤษ <strong>${d.subj_eng || 0}</strong> · คณิต <strong>${d.subj_math || 0}</strong> · วิทย์ <strong>${d.subj_science || 0}</strong> · สังคมฯ <strong>${d.subj_soc || 0}</strong> · อ่านออกเสียง RT <strong>${d.subj_rt_oral || 0}</strong> · อ่านรู้เรื่อง RT <strong>${d.subj_rt_comp || 0}</strong>`,
-      `<br><strong>แยกตามโหมดการสอน:</strong> ถอดรหัสคะแนน <strong>${d.mode_decoder || 0}</strong> · คำถามนำคิด <strong>${d.mode_scaffolding || 0}</strong> · โจทย์คู่ขนาน <strong>${d.mode_parallel || 0}</strong> · ซ่อมเสริม <strong>${d.mode_remedial || 0}</strong>`
-    ].join('');
+    renderBarList(els.statsExamBars, [
+      { label: 'RT ป.1 (สพฐ.)', value: d.exam_rt_p1 || 0 },
+      { label: 'NT ป.3 (สพฐ.)', value: d.exam_nt_p3 || 0 },
+      { label: 'O-NET ป.6', value: d.exam_onet_p6 || 0 },
+      { label: 'O-NET ม.3', value: d.exam_onet_m3 || 0 },
+      { label: 'O-NET ม.6', value: d.exam_onet_m6 || 0 }
+    ]);
+
+    renderBarList(els.statsSubjectBars, [
+      { label: 'ภาษาไทย', value: d.subj_thai || 0 },
+      { label: 'ภาษาอังกฤษ', value: d.subj_eng || 0 },
+      { label: 'คณิตศาสตร์', value: d.subj_math || 0 },
+      { label: 'วิทยาศาสตร์', value: d.subj_science || 0 },
+      { label: 'สังคมศึกษาฯ', value: d.subj_soc || 0 },
+      { label: 'อ่านออกเสียง (RT)', value: d.subj_rt_oral || 0 },
+      { label: 'อ่านรู้เรื่อง (RT)', value: d.subj_rt_comp || 0 }
+    ]);
+
+    renderBarList(els.statsModeBars, [
+      { label: '🎯 ถอดรหัสคะแนน', value: d.mode_decoder || 0 },
+      { label: '💬 คำถามนำคิด 4 ขั้น', value: d.mode_scaffolding || 0 },
+      { label: '🔄 โจทย์คู่ขนาน', value: d.mode_parallel || 0 },
+      { label: '🛠️ แผนซ่อมเสริม', value: d.mode_remedial || 0 }
+    ]);
   }
 
   async function refreshMyHistory() {
@@ -449,16 +586,7 @@
           const subjLabel = SUBJECT_META[row.subject] ? SUBJECT_META[row.subject].shortLabel : row.subject || '-';
           const modeLabel = MODE_LABELS[row.mode] || row.mode;
           const actionLabel = ACTION_LABELS[row.action] || row.action;
-          const timeLabel =
-            row.createdAt && typeof row.createdAt.toDate === 'function'
-              ? row.createdAt.toDate().toLocaleString('th-TH', {
-                  day: '2-digit',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit'
-                })
-              : 'เมื่อสักครู่';
-          return `<li class="history-item"><span><strong>${escapeHtml(actionLabel)}</strong> · ${escapeHtml(examLabel)} ${escapeHtml(subjLabel)} (${escapeHtml(modeLabel)})</span><span>${escapeHtml(timeLabel)}</span></li>`;
+          return `<li class="history-item"><span><strong>${escapeHtml(actionLabel)}</strong> · ${escapeHtml(examLabel)} ${escapeHtml(subjLabel)} (${escapeHtml(modeLabel)})</span><span>${escapeHtml(formatTimestamp(row.createdAt))}</span></li>`;
         })
         .join('');
 
@@ -468,24 +596,61 @@
     }
   }
 
+  function populateProfileForm(user, profile) {
+    const p = profile || {};
+    const displayName = p.fullName || p.displayName || (user && user.displayName) || 'คุณครู';
+    const email = p.email || (user && user.email) || '';
+    const photo = p.photoURL || (user && user.photoURL) || '';
+    const role = state.authState.isAdmin ? 'admin' : p.role || 'teacher';
+    const status = p.accountStatus || 'active';
+
+    els.profileGoogleName.textContent = displayName;
+    els.profileGoogleEmail.textContent = email;
+    if (photo) {
+      els.profileAvatar.src = photo;
+      els.profileAvatar.classList.remove('hidden');
+    } else {
+      els.profileAvatar.classList.add('hidden');
+    }
+
+    els.profileRoleBadge.textContent = ROLE_LABELS[role] || ROLE_LABELS.teacher;
+    els.profileRoleBadge.className = `role-pill${role === 'admin' ? ' role-pill-admin' : ''}`;
+
+    els.profileStatusBadge.textContent = status === 'suspended' ? 'ระงับสิทธิ์ชั่วคราว' : 'ใช้งานปกติ';
+    els.profileStatusBadge.className = status === 'suspended' ? 'status-pill-suspended' : 'status-pill-active';
+    els.profileTotalUses.textContent = (p.totalUses || 0).toLocaleString('th-TH');
+
+    els.profileFullname.value = p.fullName || (user && user.displayName) || '';
+    els.profileSchool.value = p.school || '';
+    els.profileAffiliation.value = p.affiliation || '';
+    els.profileGrade.value = p.teachingGrade || '';
+    els.profileSubject.value = p.teachingSubject || '';
+    els.profileHours.value = typeof p.teachingHoursPerWeek === 'number' && p.teachingHoursPerWeek > 0 ? String(p.teachingHoursPerWeek) : '';
+    els.profileOtherNote.value = p.otherNote || '';
+  }
+
   function renderAuthUI(authInfo) {
     state.authState = authInfo;
     if (authInfo.message) {
       els.statsStatusBanner.textContent = authInfo.message;
     } else if (authInfo.status === 'ready') {
-      els.statsStatusBanner.textContent = 'เชื่อมต่อฐานข้อมูลสถิติ Firebase (Spark Free Tier) แบบ Real-time แล้ว';
+      els.statsStatusBanner.textContent = 'Real-time · Firebase Spark Free Tier';
     }
 
-    const unlocked = Boolean(authInfo.isGoogle && authInfo.user);
+    const isGoogle = Boolean(authInfo.isGoogle && authInfo.user);
+    const unlocked = Boolean(isGoogle && !authInfo.isSuspended);
 
-    // Action-Level Auth Gate on Step 3
     if (els.promptGateWrap && els.authGateOverlay) {
       els.promptGateWrap.classList.toggle('is-locked', !unlocked);
       els.authGateOverlay.classList.toggle('hidden', unlocked);
     }
 
     if (els.authGateEnvNote) {
-      if (!unlocked && authInfo.isInApp) {
+      if (isGoogle && authInfo.isSuspended) {
+        els.authGateEnvNote.innerHTML =
+          '<strong>🚫 บัญชีของคุณถูกระงับการใช้งานชั่วคราว:</strong> กรุณาติดต่อผู้ดูแลระบบกลุ่มนิเทศ ติดตาม และประเมินผล (ศธจ.นครราชสีมา)';
+        els.authGateEnvNote.classList.remove('hidden');
+      } else if (!unlocked && authInfo.isInApp) {
         els.authGateEnvNote.innerHTML =
           '<strong>⚠️ พบว่าคุณเปิดผ่านเบราว์เซอร์ในแอป (เช่น LINE):</strong> การล็อกอิน Gmail อาจถูกบล็อก กรุณากดจุด 3 จุด (⋮) หรือปุ่มแชร์มุมขวา แล้วเลือก <strong>"เปิดในเบราว์เซอร์เริ่มต้น (Chrome / Safari)"</strong> ก่อนกดเข้าสู่ระบบ';
         els.authGateEnvNote.classList.remove('hidden');
@@ -498,26 +663,47 @@
       }
     }
 
-    if (unlocked) {
-      if (els.authStatusPill) els.authStatusPill.classList.add('hidden');
+    if (isGoogle) {
+      const p = authInfo.profile || {};
+      const displayName = p.fullName || authInfo.user.displayName || authInfo.user.email || 'คุณครู';
+      const roleKey = authInfo.isAdmin ? 'admin' : p.role || 'teacher';
+
+      els.authStatusPill.classList.add('hidden');
       els.btnGmailLogin.classList.add('hidden');
       els.userBadge.classList.remove('hidden');
-      els.userNameLabel.textContent = authInfo.user.displayName || authInfo.user.email || 'คุณครู';
+      els.userNameLabel.textContent = displayName;
+      els.userRoleTag.textContent = ROLE_LABELS[roleKey] || ROLE_LABELS.teacher;
+
       if (authInfo.user.photoURL) {
         els.userAvatar.src = authInfo.user.photoURL;
         els.userAvatar.classList.remove('hidden');
       } else {
         els.userAvatar.classList.add('hidden');
       }
-      els.btnRefreshHistory.classList.remove('hidden');
+
+      els.profileGuestBox.classList.add('hidden');
+      els.profileMemberBox.classList.remove('hidden');
+      populateProfileForm(authInfo.user, p);
       refreshMyHistory();
+
+      const needsProfile = p && p.profileCompleted === false;
+      els.profileNudgeBanner.classList.toggle('hidden', !needsProfile);
+
+      if (authInfo.isAdmin) {
+        els.btnOpenAdmin.classList.remove('hidden');
+      } else {
+        els.btnOpenAdmin.classList.add('hidden');
+        els.adminSection.classList.add('hidden');
+      }
     } else {
-      if (els.authStatusPill) els.authStatusPill.classList.remove('hidden');
+      els.authStatusPill.classList.remove('hidden');
       els.btnGmailLogin.classList.remove('hidden');
       els.userBadge.classList.add('hidden');
-      els.btnRefreshHistory.classList.add('hidden');
-      els.myHistoryContent.innerHTML =
-        'กรุณากด <strong>🔐 เข้าสู่ระบบด้วย Gmail</strong> ด้านบนขวา เพื่อปลดล็อกการคัดลอก Prompt และบันทึกประวัติการใช้งานของคุณ';
+      els.btnOpenAdmin.classList.add('hidden');
+      els.adminSection.classList.add('hidden');
+      els.profileNudgeBanner.classList.add('hidden');
+      els.profileGuestBox.classList.remove('hidden');
+      els.profileMemberBox.classList.add('hidden');
     }
   }
 
@@ -526,6 +712,8 @@
       if (triggerBtn) triggerBtn.disabled = true;
       els.btnGmailLogin.disabled = true;
       if (els.btnGateGmailLogin) els.btnGateGmailLogin.disabled = true;
+      if (els.btnProfileGmailLogin) els.btnProfileGmailLogin.disabled = true;
+
       const user = await FirebaseService.signInWithGmail();
       if (user) {
         showFeedback('เข้าสู่ระบบด้วย Gmail และปลดล็อก Prompt เรียบร้อยครับ!', false);
@@ -535,15 +723,347 @@
     } finally {
       els.btnGmailLogin.disabled = false;
       if (els.btnGateGmailLogin) els.btnGateGmailLogin.disabled = false;
+      if (els.btnProfileGmailLogin) els.btnProfileGmailLogin.disabled = false;
       if (triggerBtn) triggerBtn.disabled = false;
     }
   }
 
+  async function handleSaveProfile(e) {
+    e.preventDefault();
+    if (!state.authState.isGoogle) return;
+
+    els.btnSaveProfile.disabled = true;
+    els.profileSaveStatus.textContent = 'กำลังบันทึกข้อมูล...';
+    els.profileSaveStatus.style.color = '#334155';
+
+    try {
+      await FirebaseService.saveMyProfile({
+        fullName: els.profileFullname.value,
+        school: els.profileSchool.value,
+        affiliation: els.profileAffiliation.value,
+        teachingGrade: els.profileGrade.value,
+        teachingSubject: els.profileSubject.value,
+        teachingHoursPerWeek: els.profileHours.value || 0,
+        otherNote: els.profileOtherNote.value
+      });
+      els.profileSaveStatus.textContent = 'บันทึกข้อมูลพื้นฐานเรียบร้อยครับ ✓';
+      els.profileSaveStatus.style.color = '#15803d';
+      if (state.authState.isAdmin && !els.adminSection.classList.contains('hidden')) {
+        refreshAdminDashboard();
+      }
+    } catch (err) {
+      els.profileSaveStatus.textContent = `บันทึกไม่สำเร็จ: ${err.message}`;
+      els.profileSaveStatus.style.color = '#b91c1c';
+    } finally {
+      els.btnSaveProfile.disabled = false;
+    }
+  }
+
+  // ==================== ADMIN BACKEND LOGIC ====================
+  function switchAdminTab(tabName) {
+    const isMembers = tabName === 'members';
+    els.adminTabMembers.classList.toggle('active', isMembers);
+    els.adminTabMembers.setAttribute('aria-selected', isMembers ? 'true' : 'false');
+    els.adminTabLogs.classList.toggle('active', !isMembers);
+    els.adminTabLogs.setAttribute('aria-selected', !isMembers ? 'true' : 'false');
+    els.adminPanelMembers.classList.toggle('hidden', !isMembers);
+    els.adminPanelLogs.classList.toggle('hidden', isMembers);
+  }
+
+  function getFilteredMembers() {
+    const q = (els.adminSearchInput.value || '').trim().toLowerCase();
+    const gradeFilter = els.adminFilterGrade.value;
+    const roleFilter = els.adminFilterRole.value;
+    const statusFilter = els.adminFilterStatus.value;
+
+    return state.adminMembers.filter((m) => {
+      if (q) {
+        const hay = [m.fullName, m.displayName, m.email, m.school, m.affiliation, m.teachingSubject, m.otherNote]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (gradeFilter && !String(m.teachingGrade || '').includes(gradeFilter)) return false;
+      if (roleFilter && (m.role || 'teacher') !== roleFilter) return false;
+      if (statusFilter && (m.accountStatus || 'active') !== statusFilter) return false;
+      return true;
+    });
+  }
+
+  function renderAdminKPIs(members) {
+    const total = members.length;
+    const completed = members.filter((m) => Boolean(m.profileCompleted)).length;
+    const activeCount = members.filter((m) => (m.accountStatus || 'active') === 'active').length;
+    const suspendedCount = total - activeCount;
+
+    const hoursList = members
+      .map((m) => Number(m.teachingHoursPerWeek))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    const avgHours = hoursList.length
+      ? (hoursList.reduce((acc, v) => acc + v, 0) / hoursList.length).toFixed(1)
+      : '0';
+
+    const sumUses = members.reduce((acc, m) => acc + (Number(m.totalUses) || 0), 0);
+
+    els.adminKpiTotal.textContent = total.toLocaleString('th-TH');
+    els.adminKpiCompleted.textContent = completed.toLocaleString('th-TH');
+    els.adminKpiActive.textContent = `${activeCount} / ${suspendedCount}`;
+    els.adminKpiAvgHours.textContent = avgHours;
+    els.adminKpiUses.textContent = sumUses.toLocaleString('th-TH');
+    els.adminMemberCount.textContent = total.toLocaleString('th-TH');
+  }
+
+  function renderAdminMembersTable() {
+    const filtered = getFilteredMembers();
+    if (!filtered.length) {
+      els.adminMembersTbody.innerHTML = '<tr><td colspan="8" class="table-empty">ไม่พบข้อมูลสมาชิกตามเงื่อนไขที่กรอง</td></tr>';
+      return;
+    }
+
+    els.adminMembersTbody.innerHTML = filtered
+      .map((m) => {
+        const name = m.fullName || m.displayName || 'ไม่ระบุชื่อ';
+        const role = m.role || 'teacher';
+        const status = m.accountStatus || 'active';
+        const hours = Number(m.teachingHoursPerWeek) > 0 ? `${m.teachingHoursPerWeek} คาบ` : '-';
+        const isSelf = state.authState.user && m.uid === state.authState.user.uid;
+        const avatarHtml = m.photoURL
+          ? `<img src="${escapeHtml(m.photoURL)}" class="admin-avatar-sm" alt="" />`
+          : '<div class="admin-avatar-sm"></div>';
+
+        return [
+          '<tr>',
+          `<td><div class="admin-member-cell">${avatarHtml}<div><strong>${escapeHtml(name)}</strong><div class="admin-subtext">${escapeHtml(m.email)}</div></div></div></td>`,
+          `<td><div>${escapeHtml(m.school || '-')}</div><div class="admin-subtext">${escapeHtml(m.affiliation || '')}</div></td>`,
+          `<td><div>${escapeHtml(m.teachingGrade || '-')}</div><div class="admin-subtext">${escapeHtml(m.teachingSubject || '')}</div></td>`,
+          `<td>${escapeHtml(hours)}</td>`,
+          `<td><strong>${(m.totalUses || 0).toLocaleString('th-TH')}</strong></td>`,
+          `<td><span class="role-pill${role === 'admin' ? ' role-pill-admin' : ''}">${escapeHtml(ROLE_LABELS[role] || role)}</span><br><span class="${status === 'suspended' ? 'status-pill-suspended' : 'status-pill-active'}">${status === 'suspended' ? 'ระงับสิทธิ์' : 'ปกติ'}</span></td>`,
+          `<td class="admin-subtext">${escapeHtml(formatTimestamp(m.lastLoginAt))}</td>`,
+          `<td><div class="admin-row-actions"><button type="button" class="btn btn-outline-dark btn-table-sm" data-admin-edit="${escapeHtml(m.uid)}">✏️ จัดการ</button>${isSelf ? '' : `<button type="button" class="btn btn-danger btn-table-sm" data-admin-del="${escapeHtml(m.uid)}">ลบ</button>`}</div></td>`,
+          '</tr>'
+        ].join('');
+      })
+      .join('');
+
+    els.adminMembersTbody.querySelectorAll('[data-admin-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => openAdminEditModal(btn.getAttribute('data-admin-edit')));
+    });
+    els.adminMembersTbody.querySelectorAll('[data-admin-del]').forEach((btn) => {
+      btn.addEventListener('click', () => handleQuickDeleteMember(btn.getAttribute('data-admin-del')));
+    });
+  }
+
+  function renderAdminLogsTable() {
+    const q = (els.adminLogSearch.value || '').trim().toLowerCase();
+    const rows = state.adminLogs.filter((r) => {
+      if (!q) return true;
+      const hay = [r.userName, r.userEmail, r.exam, r.subject, r.mode, r.action].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!rows.length) {
+      els.adminLogsTbody.innerHTML = '<tr><td colspan="7" class="table-empty">ไม่พบประวัติการใช้งาน</td></tr>';
+      return;
+    }
+
+    els.adminLogsTbody.innerHTML = rows
+      .map((r) => {
+        const examLabel = EXAMS[r.exam] ? EXAMS[r.exam].label : r.exam || '-';
+        const subjLabel = SUBJECT_META[r.subject] ? SUBJECT_META[r.subject].shortLabel : r.subject || '-';
+        const modeLabel = MODE_LABELS[r.mode] || r.mode || '-';
+        const actionLabel = ACTION_LABELS[r.action] || r.action || '-';
+        return [
+          '<tr>',
+          `<td class="admin-subtext">${escapeHtml(formatTimestamp(r.createdAt))}</td>`,
+          `<td><strong>${escapeHtml(r.userName || '-')}</strong><div class="admin-subtext">${escapeHtml(r.userEmail || '')}</div></td>`,
+          `<td>${escapeHtml(examLabel)}</td>`,
+          `<td>${escapeHtml(subjLabel)}</td>`,
+          `<td>${escapeHtml(modeLabel)}</td>`,
+          `<td>${escapeHtml(actionLabel)}</td>`,
+          `<td>${r.isDemo ? 'ตัวอย่างจำลอง' : 'โจทย์ครูเอง'}</td>`,
+          '</tr>'
+        ].join('');
+      })
+      .join('');
+  }
+
+  async function refreshAdminDashboard() {
+    if (!state.authState.isAdmin) return;
+    els.adminStatusBanner.textContent = 'กำลังดึงข้อมูลสมาชิกและประวัติจาก Firestore...';
+    try {
+      const [users, logs] = await Promise.all([
+        FirebaseService.adminFetchAllUsers(),
+        FirebaseService.adminFetchAllLogs()
+      ]);
+      state.adminMembers = users;
+      state.adminLogs = logs;
+      state.adminLoadedOnce = true;
+
+      renderAdminKPIs(users);
+      renderAdminMembersTable();
+      renderAdminLogsTable();
+      els.adminStatusBanner.textContent = `อัปเดตล่าสุด: สมาชิก ${users.length} คน · ประวัติล่าสุด ${logs.length} รายการ`;
+    } catch (err) {
+      els.adminStatusBanner.textContent = `โหลดข้อมูลหลังบ้านไม่สำเร็จ: ${err.message}`;
+    }
+  }
+
+  function openAdminEditModal(uid) {
+    const member = state.adminMembers.find((m) => m.uid === uid);
+    if (!member) return;
+
+    const isSelf = state.authState.user && member.uid === state.authState.user.uid;
+    els.editUid.value = member.uid;
+    els.adminEditEmailLabel.textContent = `อีเมล: ${member.email || '-'} · ใช้งานสะสม ${member.totalUses || 0} ครั้ง`;
+    els.editFullname.value = member.fullName || member.displayName || '';
+    els.editSchool.value = member.school || '';
+    els.editAffiliation.value = member.affiliation || '';
+    els.editGrade.value = member.teachingGrade || '';
+    els.editSubject.value = member.teachingSubject || '';
+    els.editHours.value = member.teachingHoursPerWeek || 0;
+    els.editRole.value = member.role || 'teacher';
+    els.editStatus.value = member.accountStatus || 'active';
+    els.editOtherNote.value = member.otherNote || '';
+    els.editAdminNote.value = member.adminNote || '';
+    els.adminModalStatus.textContent = '';
+
+    els.btnAdminDeleteMember.classList.toggle('hidden', isSelf);
+    els.editRole.disabled = isSelf;
+    els.editStatus.disabled = isSelf;
+    els.adminEditModal.classList.remove('hidden');
+  }
+
+  function closeAdminEditModal() {
+    els.adminEditModal.classList.add('hidden');
+  }
+
+  async function handleAdminSaveMember(e) {
+    e.preventDefault();
+    const uid = els.editUid.value;
+    const existing = state.adminMembers.find((m) => m.uid === uid);
+    if (!uid || !existing) return;
+
+    els.btnAdminSaveMember.disabled = true;
+    els.adminModalStatus.textContent = 'กำลังบันทึกข้อมูลสมาชิก...';
+
+    try {
+      await FirebaseService.adminUpdateMember(uid, {
+        email: existing.email || '',
+        fullName: els.editFullname.value,
+        school: els.editSchool.value,
+        affiliation: els.editAffiliation.value,
+        teachingGrade: els.editGrade.value,
+        teachingSubject: els.editSubject.value,
+        teachingHoursPerWeek: els.editHours.value || 0,
+        role: els.editRole.value,
+        accountStatus: els.editStatus.value,
+        otherNote: els.editOtherNote.value,
+        adminNote: els.editAdminNote.value
+      });
+      closeAdminEditModal();
+      await refreshAdminDashboard();
+      showFeedback('อัปเดตข้อมูลสมาชิกเรียบร้อยครับ', false);
+    } catch (err) {
+      els.adminModalStatus.textContent = `บันทึกไม่สำเร็จ: ${err.message}`;
+    } finally {
+      els.btnAdminSaveMember.disabled = false;
+    }
+  }
+
+  async function handleQuickDeleteMember(uid) {
+    const member = state.adminMembers.find((m) => m.uid === uid);
+    if (!member) return;
+    const confirmed = window.confirm(
+      `ยืนยันลบข้อมูลสมาชิก "${member.fullName || member.email}" ออกจากระบบหรือไม่? (การลบไม่สามารถกู้คืนได้)`
+    );
+    if (!confirmed) return;
+
+    try {
+      await FirebaseService.adminDeleteMember(uid);
+      closeAdminEditModal();
+      await refreshAdminDashboard();
+      showFeedback(`ลบข้อมูลสมาชิก ${member.email} เรียบร้อยครับ`, false);
+    } catch (err) {
+      showFeedback(`ลบสมาชิกไม่สำเร็จ: ${err.message}`, true);
+    }
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    const csvEscape = (val) => {
+      const s = String(val == null ? '' : val).replace(/"/g, '""');
+      return `"${s}"`;
+    };
+    const lines = [headers.map(csvEscape).join(',')];
+    rows.forEach((row) => {
+      lines.push(row.map(csvEscape).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportMembersCsv() {
+    const rows = getFilteredMembers();
+    const headers = [
+      'ชื่อ-นามสกุล',
+      'อีเมล (Gmail)',
+      'โรงเรียน/หน่วยงาน',
+      'สังกัด/เขตพื้นที่',
+      'ระดับชั้นที่สอน',
+      'วิชาที่สอน',
+      'คาบสอน/สัปดาห์',
+      'ข้อมูลเพิ่มเติม',
+      'บทบาท',
+      'สถานะบัญชี',
+      'จำนวนครั้งที่ใช้',
+      'เข้าใช้ล่าสุด'
+    ];
+    const data = rows.map((m) => [
+      m.fullName || m.displayName || '',
+      m.email || '',
+      m.school || '',
+      m.affiliation || '',
+      m.teachingGrade || '',
+      m.teachingSubject || '',
+      m.teachingHoursPerWeek || 0,
+      m.otherNote || '',
+      ROLE_LABELS[m.role || 'teacher'] || m.role,
+      m.accountStatus || 'active',
+      m.totalUses || 0,
+      formatTimestamp(m.lastLoginAt)
+    ]);
+    downloadCsv(`pisa-coach-members-${new Date().toISOString().slice(0, 10)}.csv`, headers, data);
+  }
+
+  function exportLogsCsv() {
+    const headers = ['วัน-เวลา', 'ชื่อ', 'อีเมล', 'ระดับสอบ', 'วิชา', 'โหมด', 'การทำงาน', 'แหล่งโจทย์'];
+    const data = state.adminLogs.map((r) => [
+      formatTimestamp(r.createdAt),
+      r.userName || '',
+      r.userEmail || '',
+      EXAMS[r.exam] ? EXAMS[r.exam].label : r.exam,
+      SUBJECT_META[r.subject] ? SUBJECT_META[r.subject].shortLabel : r.subject,
+      MODE_LABELS[r.mode] || r.mode,
+      ACTION_LABELS[r.action] || r.action,
+      r.isDemo ? 'ตัวอย่างจำลอง' : 'โจทย์ครูเอง'
+    ]);
+    downloadCsv(`pisa-coach-logs-${new Date().toISOString().slice(0, 10)}.csv`, headers, data);
+  }
+
+  // ==================== LIVE GEMINI RUNNER ====================
   async function runLiveGemini() {
     if (!requireGmailOrWarn()) {
       els.liveStatus.textContent = 'กรุณาเข้าสู่ระบบด้วย Gmail ก่อนใช้โหมดทดสอบรันสดครับ';
       return;
     }
+
     const apiKey = (els.inputApiKey.value || '').trim();
     const model = (els.inputModelName.value || 'gemini-2.5-flash').trim();
     const promptText = els.promptOutput.textContent;
@@ -601,12 +1121,59 @@
     if (els.btnGateGmailLogin) {
       els.btnGateGmailLogin.addEventListener('click', () => handleGmailLoginClick(els.btnGateGmailLogin));
     }
+    if (els.btnProfileGmailLogin) {
+      els.btnProfileGmailLogin.addEventListener('click', () => handleGmailLoginClick(els.btnProfileGmailLogin));
+    }
 
     els.btnGmailLogout.addEventListener('click', async () => {
       await FirebaseService.signOutUser();
       showFeedback('ออกจากระบบ Gmail เรียบร้อยครับ (กรุณาเข้าสู่ระบบอีกครั้งเมื่อต้องการคัดลอก Prompt)', false);
     });
 
+    els.btnOpenProfile.addEventListener('click', () => {
+      switchTab('profile');
+      els.panelProfile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    els.btnNudgeFillProfile.addEventListener('click', () => {
+      switchTab('profile');
+      els.panelProfile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (els.profileSchool) els.profileSchool.focus();
+    });
+
+    els.btnOpenAdmin.addEventListener('click', () => {
+      if (!state.authState.isAdmin) return;
+      const willShow = els.adminSection.classList.contains('hidden');
+      els.adminSection.classList.toggle('hidden', !willShow);
+      if (willShow) {
+        refreshAdminDashboard();
+        els.adminSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+
+    els.btnAdminClose.addEventListener('click', () => {
+      els.adminSection.classList.add('hidden');
+    });
+
+    els.btnAdminRefresh.addEventListener('click', refreshAdminDashboard);
+    els.btnAdminExportUsers.addEventListener('click', exportMembersCsv);
+    els.btnAdminExportLogs.addEventListener('click', exportLogsCsv);
+
+    els.adminTabMembers.addEventListener('click', () => switchAdminTab('members'));
+    els.adminTabLogs.addEventListener('click', () => switchAdminTab('logs'));
+
+    els.adminSearchInput.addEventListener('input', renderAdminMembersTable);
+    els.adminFilterGrade.addEventListener('change', renderAdminMembersTable);
+    els.adminFilterRole.addEventListener('change', renderAdminMembersTable);
+    els.adminFilterStatus.addEventListener('change', renderAdminMembersTable);
+    els.adminLogSearch.addEventListener('input', renderAdminLogsTable);
+
+    els.btnAdminCloseModal.addEventListener('click', closeAdminEditModal);
+    els.btnAdminCancelModal.addEventListener('click', closeAdminEditModal);
+    els.adminEditForm.addEventListener('submit', handleAdminSaveMember);
+    els.btnAdminDeleteMember.addEventListener('click', () => handleQuickDeleteMember(els.editUid.value));
+
+    els.profileForm.addEventListener('submit', handleSaveProfile);
     els.btnRefreshHistory.addEventListener('click', refreshMyHistory);
 
     els.btnPresenter.addEventListener('click', () => {
@@ -725,7 +1292,7 @@
     els.btnOpenClaude.addEventListener('click', () => openInAiProvider('claude'));
 
     els.tabShowcase.addEventListener('click', () => switchTab('showcase'));
-    els.tabStats.addEventListener('click', () => switchTab('stats'));
+    els.tabProfile.addEventListener('click', () => switchTab('profile'));
     els.tabLive.addEventListener('click', () => switchTab('live'));
     els.btnRunLive.addEventListener('click', runLiveGemini);
 

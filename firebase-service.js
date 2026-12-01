@@ -10,10 +10,14 @@
     appId: '1:422157120349:web:d58ad176d77d7f42ff2eb4'
   };
 
+  const ROOT_ADMIN_EMAIL = 'saenyakorn.sa@gmail.com';
+
   let app = null;
   let auth = null;
   let db = null;
   let currentUser = null;
+  let currentUserProfile = null;
+  let isCurrentUserAdmin = false;
   let unsubStats = null;
   let onAuthChangeCb = null;
   let onStatsChangeCb = null;
@@ -34,6 +38,14 @@
     return Array.isArray(user.providerData) && user.providerData.some((p) => p.providerId === 'google.com');
   }
 
+  function isRootAdminUser(user) {
+    return (
+      isGoogleUser(user) &&
+      String(user.email || '').toLowerCase() === ROOT_ADMIN_EMAIL &&
+      Boolean(user.emailVerified)
+    );
+  }
+
   function getAuthProviderName(user) {
     return isGoogleUser(user) ? 'google' : 'anonymous';
   }
@@ -44,23 +56,46 @@
     return 'open_ai';
   }
 
+  function isSuspended() {
+    return Boolean(currentUserProfile && currentUserProfile.accountStatus === 'suspended');
+  }
+
   function notifyAuth() {
     if (typeof onAuthChangeCb === 'function') {
       onAuthChangeCb({
         status: initStatus,
         message: initMessage,
         user: currentUser,
+        profile: currentUserProfile,
         isGoogle: isGoogleUser(currentUser),
+        isAdmin: isCurrentUserAdmin,
+        isRootAdmin: isRootAdminUser(currentUser),
+        isSuspended: isSuspended(),
         isFile: isFileProtocol(),
         isInApp: isInAppBrowser()
       });
     }
   }
 
+  async function resolveAdminStatus(user, profile) {
+    if (!user || !isGoogleUser(user)) return false;
+    if (isRootAdminUser(user)) return true;
+    if (db) {
+      try {
+        const roleSnap = await db.collection('admin_roles').doc(user.uid).get();
+        if (roleSnap.exists) return true;
+      } catch (_) {
+        // Ignore if rule forbids or offline
+      }
+    }
+    return Boolean(profile && profile.role === 'admin');
+  }
+
   async function upsertUserProfile(user) {
-    if (!db || !user || !isGoogleUser(user)) return;
+    if (!db || !user || !isGoogleUser(user)) return null;
     const userRef = db.collection('users').doc(user.uid);
     const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
+    const isRoot = isRootAdminUser(user);
 
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(userRef);
@@ -74,21 +109,194 @@
           email,
           displayName,
           photoURL,
+          fullName: displayName,
+          school: '',
+          affiliation: '',
+          teachingGrade: '',
+          teachingSubject: '',
+          teachingHoursPerWeek: 0,
+          otherNote: '',
+          profileCompleted: false,
+          role: isRoot ? 'admin' : 'teacher',
+          accountStatus: 'active',
+          adminNote: '',
           totalUses: 0,
           createdAt: serverTs,
-          lastLoginAt: serverTs
+          lastLoginAt: serverTs,
+          updatedAt: serverTs
         });
       } else {
         const prev = snap.data() || {};
-        tx.update(userRef, {
+        const patch = {
           email,
           displayName,
           photoURL,
           totalUses: typeof prev.totalUses === 'number' ? prev.totalUses : 0,
           lastLoginAt: serverTs
-        });
+        };
+        if (!prev.role) patch.role = isRoot ? 'admin' : 'teacher';
+        if (!prev.accountStatus) patch.accountStatus = 'active';
+        if (typeof prev.adminNote !== 'string') patch.adminNote = '';
+        tx.update(userRef, patch);
       }
     });
+
+    const freshSnap = await userRef.get();
+    currentUserProfile = freshSnap.exists ? freshSnap.data() : null;
+    isCurrentUserAdmin = await resolveAdminStatus(user, currentUserProfile);
+    return currentUserProfile;
+  }
+
+  async function refreshCurrentUserProfile() {
+    if (!db || !currentUser || !isGoogleUser(currentUser)) return null;
+    const snap = await db.collection('users').doc(currentUser.uid).get();
+    if (snap.exists) {
+      currentUserProfile = snap.data();
+      isCurrentUserAdmin = await resolveAdminStatus(currentUser, currentUserProfile);
+      notifyAuth();
+    }
+    return currentUserProfile;
+  }
+
+  async function saveMyProfile(input) {
+    if (!db || !currentUser || !isGoogleUser(currentUser)) {
+      throw new Error('กรุณาเข้าสู่ระบบด้วย Gmail ก่อนบันทึกข้อมูล');
+    }
+    const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
+    const hoursRaw = Number(input.teachingHoursPerWeek);
+    const hoursSafe = Number.isFinite(hoursRaw) ? Math.min(100, Math.max(0, hoursRaw)) : 0;
+
+    const fullName = String(input.fullName || currentUser.displayName || '').trim().slice(0, 120);
+    const school = String(input.school || '').trim().slice(0, 160);
+    const affiliation = String(input.affiliation || '').trim().slice(0, 120);
+    const teachingGrade = String(input.teachingGrade || '').trim().slice(0, 80);
+    const teachingSubject = String(input.teachingSubject || '').trim().slice(0, 120);
+    const otherNote = String(input.otherNote || '').trim().slice(0, 500);
+    const profileCompleted = Boolean(fullName && school && teachingGrade);
+
+    const patch = {
+      fullName,
+      school,
+      affiliation,
+      teachingGrade,
+      teachingSubject,
+      teachingHoursPerWeek: hoursSafe,
+      otherNote,
+      profileCompleted,
+      updatedAt: serverTs
+    };
+
+    const userRef = db.collection('users').doc(currentUser.uid);
+    await userRef.update(patch);
+
+    const snap = await userRef.get();
+    currentUserProfile = snap.exists ? snap.data() : { ...(currentUserProfile || {}), ...patch };
+    isCurrentUserAdmin = await resolveAdminStatus(currentUser, currentUserProfile);
+    notifyAuth();
+    return currentUserProfile;
+  }
+
+  async function adminFetchAllUsers() {
+    if (!db || !isCurrentUserAdmin) {
+      throw new Error('ไม่มีสิทธิ์เข้าถึงข้อมูลสมาชิก');
+    }
+    const snap = await db.collection('users').limit(500).get();
+    const rows = [];
+    snap.forEach((doc) => {
+      rows.push({ id: doc.id, ...doc.data() });
+    });
+    rows.sort((a, b) => {
+      const ta = a.lastLoginAt && a.lastLoginAt.toMillis ? a.lastLoginAt.toMillis() : 0;
+      const tb = b.lastLoginAt && b.lastLoginAt.toMillis ? b.lastLoginAt.toMillis() : 0;
+      return tb - ta;
+    });
+    return rows;
+  }
+
+  async function adminFetchAllLogs() {
+    if (!db || !isCurrentUserAdmin) {
+      throw new Error('ไม่มีสิทธิ์เข้าถึงประวัติระบบ');
+    }
+    const snap = await db.collection('usage_logs').limit(250).get();
+    const rows = [];
+    snap.forEach((doc) => {
+      rows.push({ id: doc.id, ...doc.data() });
+    });
+    rows.sort((a, b) => {
+      const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+      const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+      return tb - ta;
+    });
+    return rows.slice(0, 120);
+  }
+
+  async function adminUpdateMember(targetUid, updates) {
+    if (!db || !isCurrentUserAdmin) {
+      throw new Error('ไม่มีสิทธิ์แก้ไขข้อมูลสมาชิก');
+    }
+    const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
+    const hoursRaw = Number(updates.teachingHoursPerWeek);
+    const hoursSafe = Number.isFinite(hoursRaw) ? Math.min(100, Math.max(0, hoursRaw)) : 0;
+
+    const fullName = String(updates.fullName || '').trim().slice(0, 120);
+    const school = String(updates.school || '').trim().slice(0, 160);
+    const affiliation = String(updates.affiliation || '').trim().slice(0, 120);
+    const teachingGrade = String(updates.teachingGrade || '').trim().slice(0, 80);
+    const teachingSubject = String(updates.teachingSubject || '').trim().slice(0, 120);
+    const otherNote = String(updates.otherNote || '').trim().slice(0, 500);
+    const adminNote = String(updates.adminNote || '').trim().slice(0, 500);
+    const role = ['teacher', 'supervisor', 'admin'].includes(updates.role) ? updates.role : 'teacher';
+    const accountStatus = updates.accountStatus === 'suspended' ? 'suspended' : 'active';
+    const profileCompleted = Boolean(fullName && school && teachingGrade);
+
+    const patch = {
+      fullName,
+      school,
+      affiliation,
+      teachingGrade,
+      teachingSubject,
+      teachingHoursPerWeek: hoursSafe,
+      otherNote,
+      profileCompleted,
+      role,
+      accountStatus,
+      adminNote,
+      updatedAt: serverTs
+    };
+
+    await db.collection('users').doc(targetUid).update(patch);
+
+    // Sync admin_roles if Root Admin grants or revokes admin role
+    if (isRootAdminUser(currentUser) && targetUid !== currentUser.uid) {
+      const roleRef = db.collection('admin_roles').doc(targetUid);
+      if (role === 'admin') {
+        await roleRef.set({
+          uid: targetUid,
+          email: String(updates.email || '').slice(0, 160),
+          grantedBy: currentUser.uid,
+          createdAt: serverTs
+        });
+      } else {
+        await roleRef.delete().catch(() => {});
+      }
+    }
+
+    if (targetUid === currentUser.uid) {
+      await refreshCurrentUserProfile();
+    }
+  }
+
+  async function adminDeleteMember(targetUid) {
+    if (!db || !isCurrentUserAdmin) {
+      throw new Error('ไม่มีสิทธิ์ลบสมาชิก');
+    }
+    if (currentUser && targetUid === currentUser.uid) {
+      throw new Error('ไม่สามารถลบบัญชีของตัวเองได้');
+    }
+    await db.collection('users').doc(targetUid).delete();
+    if (isRootAdminUser(currentUser)) {
+      await db.collection('admin_roles').doc(targetUid).delete().catch(() => {});
+    }
   }
 
   function subscribeGlobalStats() {
@@ -140,13 +348,13 @@
       initStatus = 'ready';
 
       subscribeGlobalStats();
-
-      // Capture redirect login result on mobile fallback
       auth.getRedirectResult().catch(() => {});
 
       auth.onAuthStateChanged(async (user) => {
         if (!user || !isGoogleUser(user)) {
           currentUser = null;
+          currentUserProfile = null;
+          isCurrentUserAdmin = false;
           notifyAuth();
           if (user && user.isAnonymous) {
             try {
@@ -162,7 +370,7 @@
         try {
           await upsertUserProfile(user);
         } catch (_) {
-          // Do not block UI if profile sync retries later
+          isCurrentUserAdmin = isRootAdminUser(user);
         }
         notifyAuth();
       });
@@ -178,7 +386,7 @@
       throw new Error('กรุณาเปิดผ่านลิงก์เว็บไซต์ (GitHub Pages หรือ localhost) เพื่อเข้าสู่ระบบด้วย Gmail');
     }
     if (!auth || !global.firebase) {
-      throw new Error('ระบบยืนยันตัวตนยังไม่อพร้อมใช้งาน กรุณาโหลดหน้าเว็บใหม่อีกครั้ง');
+      throw new Error('ระบบยืนยันตัวตนยังไม่พร้อมใช้งาน กรุณาโหลดหน้าเว็บใหม่อีกครั้ง');
     }
 
     const provider = new global.firebase.auth.GoogleAuthProvider();
@@ -213,12 +421,14 @@
   async function signOutUser() {
     if (!auth) return;
     currentUser = null;
+    currentUserProfile = null;
+    isCurrentUserAdmin = false;
     await auth.signOut();
     notifyAuth();
   }
 
   async function recordUsage(payload) {
-    if (!db || !auth || isFileProtocol() || !isGoogleUser(currentUser)) return;
+    if (!db || !auth || isFileProtocol() || !isGoogleUser(currentUser) || isSuspended()) return;
     try {
       const user = currentUser;
       const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
@@ -234,7 +444,7 @@
         uid: user.uid,
         authProvider: getAuthProviderName(user),
         userEmail: String(user.email || '').slice(0, 160),
-        userName: String(user.displayName || '').slice(0, 120),
+        userName: String((currentUserProfile && currentUserProfile.fullName) || user.displayName || '').slice(0, 120),
         action,
         exam,
         subject,
@@ -293,6 +503,9 @@
       });
 
       await Promise.all([logPromise, statsPromise, userPromise]);
+      if (currentUserProfile) {
+        currentUserProfile.totalUses = (currentUserProfile.totalUses || 0) + 1;
+      }
     } catch (_) {
       // Usage analytics must never block core teacher workflow
     }
@@ -327,6 +540,12 @@
     signOutUser,
     recordUsage,
     fetchMyRecentLogs,
+    saveMyProfile,
+    refreshCurrentUserProfile,
+    adminFetchAllUsers,
+    adminFetchAllLogs,
+    adminUpdateMember,
+    adminDeleteMember,
     isGoogleUser,
     isInAppBrowser,
     isFileProtocol

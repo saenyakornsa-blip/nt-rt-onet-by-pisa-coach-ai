@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=2569v3" />
+  <link rel="stylesheet" href="style.css?v=2569v4" />
 </head>
 <body>
   <header class="app-header">
@@ -25,9 +25,16 @@
           </button>
           <div id="user-badge" class="user-badge hidden">
             <img id="user-avatar" class="user-avatar" alt="" />
-            <span id="user-name-label" class="user-name-label"></span>
+            <div class="user-badge-text">
+              <span id="user-name-label" class="user-name-label"></span>
+              <span id="user-role-tag" class="user-role-tag">ครูผู้สอน</span>
+            </div>
+            <button type="button" id="btn-open-profile" class="btn-badge-action" title="แก้ไขข้อมูลโรงเรียนและคาบสอน">โปรไฟล์</button>
             <button type="button" id="btn-gmail-logout" class="btn-logout" title="ออกจากระบบ">ออก</button>
           </div>
+          <button type="button" id="btn-open-admin" class="btn btn-admin hidden">
+            🛡️ หลังบ้านแอดมิน
+          </button>
         </div>
         <button type="button" id="btn-presenter" class="btn btn-outline" aria-pressed="false" title="ขยายขนาดตัวอักษรสำหรับแชร์หน้าจอใน Zoom">
           🖥️ โหมดนำเสนอ
@@ -50,6 +57,13 @@
         </ol>
       </div>
       <button type="button" id="btn-close-howto" class="btn-icon" aria-label="ปิดคำแนะนำ">✕</button>
+    </div>
+  </section>
+
+  <section id="profile-nudge-banner" class="profile-nudge-banner hidden" aria-live="polite">
+    <div class="container nudge-inner">
+      <span>👋 <strong>ยินดีต้อนรับเข้าสู่ระบบ!</strong> กรุณากรอกข้อมูลพื้นฐาน (โรงเรียน, ระดับชั้นที่สอน, จำนวนคาบสอน) เพื่อให้ระบบบันทึกข้อมูลผู้ใช้งานครบถ้วน</span>
+      <button type="button" id="btn-nudge-fill-profile" class="btn btn-nudge">✏️ กรอกข้อมูลพื้นฐานเลย (20 วินาที)</button>
     </div>
   </section>
 
@@ -238,14 +252,14 @@
         <div id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></div>
       </div>
 
-      <!-- SHOWCASE, STATS & LIVE RUNNER PANEL -->
+      <!-- SHOWCASE, PROFILE & LIVE RUNNER PANEL -->
       <div class="card showcase-card">
-        <div class="tab-bar" role="tablist" aria-label="แผงผลลัพธ์ตัวอย่าง สถิติ และทดสอบสด">
+        <div class="tab-bar" role="tablist" aria-label="แผงผลลัพธ์ตัวอย่าง โปรไฟล์ผู้ใช้ และทดสอบสด">
           <button type="button" id="tab-showcase" class="tab-btn active" role="tab" aria-selected="true">
             📋 ตัวอย่างผลลัพธ์
           </button>
-          <button type="button" id="tab-stats" class="tab-btn" role="tab" aria-selected="false">
-            📊 สถิติการใช้งาน
+          <button type="button" id="tab-profile" class="tab-btn" role="tab" aria-selected="false">
+            👤 โปรไฟล์ &amp; ประวัติของฉัน
           </button>
           <button type="button" id="tab-live" class="tab-btn" role="tab" aria-selected="false">
             ⚡ ทดสอบรันสด (วิทยากร)
@@ -257,37 +271,98 @@
           <div id="showcase-content" class="showcase-body"></div>
         </div>
 
-        <!-- TAB 2: LIVE USAGE STATS -->
-        <div id="panel-stats" class="tab-panel hidden" role="tabpanel">
-          <div id="stats-status-banner" class="helper-text"></div>
-          <div class="stats-grid" id="stats-summary-grid">
-            <div class="stat-box">
-              <div class="stat-value" id="stat-total-events">0</div>
-              <div class="stat-label">ใช้งานทั้งหมด (ครั้ง)</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-value" id="stat-total-copies">0</div>
-              <div class="stat-label">คัดลอก Prompt</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-value" id="stat-total-ai">0</div>
-              <div class="stat-label">เปิดต่อใน AI</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-value" id="stat-total-live">0</div>
-              <div class="stat-label">รันสด API</div>
-            </div>
+        <!-- TAB 2: TEACHER GMAIL PROFILE & PERSONAL HISTORY -->
+        <div id="panel-profile" class="tab-panel hidden" role="tabpanel">
+          <div id="profile-guest-box" class="showcase-body">
+            <p><strong>โปรไฟล์ผู้ใช้และประวัติการใช้งานส่วนตัว</strong></p>
+            <p class="helper-text">
+              เมื่อเข้าสู่ระบบด้วย Gmail ระบบจะดึงข้อมูลชื่อ รูปโปรไฟล์ และอีเมลของคุณมาแสดง พร้อมให้บันทึกข้อมูลพื้นฐานรายบุคคล (โรงเรียน ระดับชั้น จำนวนคาบสอน) และดูประวัติการสร้าง Prompt ย้อนหลังได้ทันที
+            </p>
+            <button type="button" id="btn-profile-gmail-login" class="btn btn-primary">
+              🔐 เข้าสู่ระบบด้วย Gmail เพื่อจัดการโปรไฟล์
+            </button>
           </div>
 
-          <div class="stats-breakdown" id="stats-breakdown"></div>
-
-          <div class="my-history-section">
-            <div class="label-row">
-              <strong>ประวัติการใช้งานของฉัน (บัญชี Gmail)</strong>
-              <button type="button" id="btn-refresh-history" class="btn-link hidden">รีเฟรช</button>
+          <div id="profile-member-box" class="hidden">
+            <div class="profile-summary-card">
+              <img id="profile-avatar" class="profile-avatar-lg" alt="" />
+              <div class="profile-summary-meta">
+                <div class="profile-name-row">
+                  <strong id="profile-google-name">-</strong>
+                  <span id="profile-role-badge" class="role-pill">ครูผู้สอน</span>
+                  <span id="profile-status-badge" class="status-pill-active">ใช้งานปกติ</span>
+                </div>
+                <div id="profile-google-email" class="profile-email-text">-</div>
+                <div class="profile-stats-mini">ใช้งานสร้าง Prompt สะสม: <strong id="profile-total-uses">0</strong> ครั้ง</div>
+              </div>
             </div>
-            <div id="my-history-content" class="showcase-body">
-              กด <strong>🔐 เข้าสู่ระบบด้วย Gmail</strong> ด้านบนขวา เพื่อบันทึกและดูประวัติการใช้งานส่วนตัวของคุณ
+
+            <form id="profile-form" class="profile-form">
+              <div class="profile-form-grid">
+                <div class="form-group">
+                  <label for="profile-fullname" class="field-label">ชื่อ–นามสกุล <span class="req-star">*</span></label>
+                  <input type="text" id="profile-fullname" class="text-input text-input-sm" placeholder="เช่น นาย/นางสาว สมชาย ใจดี" maxlength="120" required />
+                </div>
+                <div class="form-group">
+                  <label for="profile-school" class="field-label">โรงเรียน / หน่วยงาน <span class="req-star">*</span></label>
+                  <input type="text" id="profile-school" class="text-input text-input-sm" placeholder="เช่น โรงเรียนบ้านโคกสะอาด" maxlength="160" required />
+                </div>
+                <div class="form-group">
+                  <label for="profile-affiliation" class="field-label">สังกัด / เขตพื้นที่</label>
+                  <input type="text" id="profile-affiliation" list="korat-affiliations" class="text-input text-input-sm" placeholder="เช่น สพป.นครราชสีมา เขต 1" maxlength="120" />
+                  <datalist id="korat-affiliations">
+                    <option value="สพป.นครราชสีมา เขต 1"></option>
+                    <option value="สพป.นครราชสีมา เขต 2"></option>
+                    <option value="สพป.นครราชสีมา เขต 3"></option>
+                    <option value="สพป.นครราชสีมา เขต 4"></option>
+                    <option value="สพป.นครราชสีมา เขต 5"></option>
+                    <option value="สพป.นครราชสีมา เขต 6"></option>
+                    <option value="สพป.นครราชสีมา เขต 7"></option>
+                    <option value="สพม.นครราชสีมา"></option>
+                    <option value="สช. / สำนักงานศึกษาธิการจังหวัดนครราชสีมา"></option>
+                    <option value="อปท. / อบจ.นครราชสีมา"></option>
+                  </datalist>
+                </div>
+                <div class="form-group">
+                  <label for="profile-grade" class="field-label">ระดับชั้นที่สอนหลัก <span class="req-star">*</span></label>
+                  <select id="profile-grade" class="select-input text-input-sm" required>
+                    <option value="">-- เลือกระดับชั้น --</option>
+                    <option value="ป.1 (RT)">ป.1 (RT)</option>
+                    <option value="ป.3 (NT)">ป.3 (NT)</option>
+                    <option value="ป.6 (O-NET)">ป.6 (O-NET)</option>
+                    <option value="ม.3 (O-NET)">ม.3 (O-NET)</option>
+                    <option value="ม.6 (O-NET)">ม.6 (O-NET)</option>
+                    <option value="ประถมศึกษา (หลายระดับชั้น)">ประถมศึกษา (หลายระดับชั้น)</option>
+                    <option value="มัธยมศึกษา (หลายระดับชั้น)">มัธยมศึกษา (หลายระดับชั้น)</option>
+                    <option value="ศึกษานิเทศก์ / ผู้บริหารสถานศึกษา">ศึกษานิเทศก์ / ผู้บริหารสถานศึกษา</option>
+                    <option value="อื่นๆ">อื่นๆ</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="profile-subject" class="field-label">วิชา / กลุ่มสาระที่สอน</label>
+                  <input type="text" id="profile-subject" class="text-input text-input-sm" placeholder="เช่น คณิตศาสตร์ / ภาษาไทย / วิทยาศาสตร์" maxlength="120" />
+                </div>
+                <div class="form-group">
+                  <label for="profile-hours" class="field-label">จำนวนคาบสอนปัจจุบัน (คาบ/สัปดาห์)</label>
+                  <input type="number" id="profile-hours" class="text-input text-input-sm" min="0" max="100" step="1" placeholder="เช่น 18" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="profile-other-note" class="field-label">ข้อมูลอื่นๆ / งานที่รับผิดชอบ / เบอร์โทรหรือ ID LINE</label>
+                <textarea id="profile-other-note" class="text-input text-input-sm" rows="2" maxlength="500" placeholder="เช่น หัวหน้ากลุ่มสาระฯ / ติว O-NET ป.6 / เบอร์ติดต่อ..."></textarea>
+              </div>
+              <div class="profile-form-actions">
+                <button type="submit" id="btn-save-profile" class="btn btn-primary">💾 บันทึกข้อมูลพื้นฐาน</button>
+                <span id="profile-save-status" class="helper-text" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+
+            <div class="my-history-section">
+              <div class="label-row">
+                <strong>ประวัติการใช้งานล่าสุดของฉัน (บัญชี Gmail)</strong>
+                <button type="button" id="btn-refresh-history" class="btn-link">รีเฟรช</button>
+              </div>
+              <div id="my-history-content" class="showcase-body">กำลังโหลดประวัติ...</div>
             </div>
           </div>
         </div>
@@ -327,20 +402,260 @@
     </section>
   </main>
 
+  <!-- ADMIN MEMBER MANAGEMENT BACKEND (VISIBLE ONLY FOR ADMINS) -->
+  <section id="admin-section" class="container bottom-section hidden" aria-label="ระบบหลังบ้านแอดมินจัดการสมาชิก">
+    <div class="card admin-card">
+      <div class="card-header card-header-split">
+        <div class="card-title-wrap">
+          <span class="step-pill step-pill-admin">ADMIN BACKEND</span>
+          <h2>🛡️ หลังบ้านแอดมิน — ระบบจัดการสมาชิกและติดตามการใช้งาน</h2>
+        </div>
+        <div class="admin-header-actions">
+          <button type="button" id="btn-admin-refresh" class="btn btn-outline-dark">🔄 รีเฟรชข้อมูล</button>
+          <button type="button" id="btn-admin-export-users" class="btn btn-primary">📥 Export สมาชิก (.csv)</button>
+          <button type="button" id="btn-admin-close" class="btn btn-outline-dark">ซ่อน</button>
+        </div>
+      </div>
+
+      <div id="admin-status-banner" class="helper-text"></div>
+
+      <div class="admin-kpi-grid">
+        <div class="stat-box">
+          <div class="stat-value" id="admin-kpi-total">0</div>
+          <div class="stat-label">สมาชิกทั้งหมด (คน)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="admin-kpi-completed">0</div>
+          <div class="stat-label">กรอกข้อมูลครบแล้ว</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="admin-kpi-active">0 / 0</div>
+          <div class="stat-label">ปกติ / ระงับสิทธิ์</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="admin-kpi-avg-hours">0</div>
+          <div class="stat-label">คาบสอนเฉลี่ย/สัปดาห์</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="admin-kpi-uses">0</div>
+          <div class="stat-label">ยอดใช้รวมของสมาชิก</div>
+        </div>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="เมนูย่อยหลังบ้านแอดมิน">
+        <button type="button" id="admin-tab-members" class="tab-btn active" role="tab" aria-selected="true">
+          👥 จัดการสมาชิก (<span id="admin-member-count">0</span>)
+        </button>
+        <button type="button" id="admin-tab-logs" class="tab-btn" role="tab" aria-selected="false">
+          📜 ประวัติการใช้งานสมาชิกทั้งหมด
+        </button>
+      </div>
+
+      <div id="admin-panel-members" class="admin-panel">
+        <div class="admin-filter-bar">
+          <input type="text" id="admin-search-input" class="text-input text-input-sm" placeholder="🔍 ค้นหาชื่อ, อีเมล, โรงเรียน, สังกัด หรือวิชา..." />
+          <select id="admin-filter-grade" class="select-input text-input-sm">
+            <option value="">ทุกระดับชั้น</option>
+            <option value="ป.1">ป.1 (RT)</option>
+            <option value="ป.3">ป.3 (NT)</option>
+            <option value="ป.6">ป.6 (O-NET)</option>
+            <option value="ม.3">ม.3 (O-NET)</option>
+            <option value="ม.6">ม.6 (O-NET)</option>
+            <option value="ศึกษานิเทศก์">ศึกษานิเทศก์ / ผู้บริหาร</option>
+          </select>
+          <select id="admin-filter-role" class="select-input text-input-sm">
+            <option value="">ทุกบทบาท</option>
+            <option value="teacher">ครูผู้สอน</option>
+            <option value="supervisor">ศึกษานิเทศก์</option>
+            <option value="admin">ผู้ดูแลระบบ</option>
+          </select>
+          <select id="admin-filter-status" class="select-input text-input-sm">
+            <option value="">ทุกสถานะ</option>
+            <option value="active">ใช้งานปกติ</option>
+            <option value="suspended">ระงับสิทธิ์</option>
+          </select>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>สมาชิก (Gmail)</th>
+                <th>โรงเรียน / สังกัด</th>
+                <th>ระดับชั้น &amp; วิชา</th>
+                <th>คาบ/สัปดาห์</th>
+                <th>ใช้งาน</th>
+                <th>บทบาท / สถานะ</th>
+                <th>ล่าสุด</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-members-tbody">
+              <tr><td colspan="8" class="table-empty">กำลังโหลดรายชื่อสมาชิก...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="admin-panel-logs" class="admin-panel hidden">
+        <div class="admin-filter-bar admin-filter-bar-logs">
+          <input type="text" id="admin-log-search" class="text-input text-input-sm" placeholder="🔍 ค้นหาอีเมล, ชื่อ, ระดับสอบ หรือวิชา..." />
+          <button type="button" id="btn-admin-export-logs" class="btn btn-outline-dark">📥 Export ประวัติการใช้งาน (.csv)</button>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>วัน–เวลา</th>
+                <th>ผู้ใช้งาน</th>
+                <th>ระดับสอบ</th>
+                <th>วิชา</th>
+                <th>โหมด</th>
+                <th>การทำงาน</th>
+                <th>แหล่งโจทย์</th>
+              </tr>
+            </thead>
+            <tbody id="admin-logs-tbody">
+              <tr><td colspan="7" class="table-empty">กำลังโหลดประวัติการใช้งาน...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEDICATED BOTTOM USAGE STATISTICS SECTION -->
+  <section id="bottom-stats-section" class="container bottom-section" aria-label="สถิติการใช้งานภาพรวม">
+    <div class="card">
+      <div class="card-header card-header-split">
+        <div class="card-title-wrap">
+          <span class="step-pill">DASHBOARD</span>
+          <h2>📊 สถิติการใช้งานระบบภาพรวม (Real-time ศธจ.นครราชสีมา)</h2>
+        </div>
+        <span id="stats-status-banner" class="status-pill">กำลังเชื่อมต่อ...</span>
+      </div>
+
+      <div class="stats-grid" id="stats-summary-grid">
+        <div class="stat-box">
+          <div class="stat-value" id="stat-total-events">0</div>
+          <div class="stat-label">ใช้งานทั้งหมด (ครั้ง)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-total-copies">0</div>
+          <div class="stat-label">คัดลอก Prompt</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-total-ai">0</div>
+          <div class="stat-label">เปิดต่อใน AI</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-total-live">0</div>
+          <div class="stat-label">รันสด API</div>
+        </div>
+      </div>
+
+      <div class="stats-visual-grid">
+        <div class="stats-visual-card">
+          <h3>แยกตามระดับการสอบ</h3>
+          <div id="stats-exam-bars" class="stats-bars-list"></div>
+        </div>
+        <div class="stats-visual-card">
+          <h3>แยกตามวิชา / ฉบับสอบ</h3>
+          <div id="stats-subject-bars" class="stats-bars-list"></div>
+        </div>
+        <div class="stats-visual-card">
+          <h3>แยกตามเป้าหมายการสอน</h3>
+          <div id="stats-mode-bars" class="stats-bars-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN EDIT MEMBER MODAL -->
+  <div id="admin-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-card">
+      <div class="card-header card-header-split">
+        <h2 id="admin-modal-title">✏️ แก้ไขข้อมูลและสิทธิ์สมาชิก</h2>
+        <button type="button" id="btn-admin-close-modal" class="btn-icon" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <div id="admin-edit-email-label" class="helper-text"></div>
+      <form id="admin-edit-form" class="profile-form">
+        <input type="hidden" id="edit-uid" />
+        <div class="profile-form-grid">
+          <div class="form-group">
+            <label for="edit-fullname" class="field-label">ชื่อ–นามสกุล</label>
+            <input type="text" id="edit-fullname" class="text-input text-input-sm" maxlength="120" />
+          </div>
+          <div class="form-group">
+            <label for="edit-school" class="field-label">โรงเรียน / หน่วยงาน</label>
+            <input type="text" id="edit-school" class="text-input text-input-sm" maxlength="160" />
+          </div>
+          <div class="form-group">
+            <label for="edit-affiliation" class="field-label">สังกัด / เขตพื้นที่</label>
+            <input type="text" id="edit-affiliation" list="korat-affiliations" class="text-input text-input-sm" maxlength="120" />
+          </div>
+          <div class="form-group">
+            <label for="edit-grade" class="field-label">ระดับชั้นที่สอน</label>
+            <input type="text" id="edit-grade" class="text-input text-input-sm" maxlength="80" />
+          </div>
+          <div class="form-group">
+            <label for="edit-subject" class="field-label">วิชา / กลุ่มสาระ</label>
+            <input type="text" id="edit-subject" class="text-input text-input-sm" maxlength="120" />
+          </div>
+          <div class="form-group">
+            <label for="edit-hours" class="field-label">จำนวนคาบสอน/สัปดาห์</label>
+            <input type="number" id="edit-hours" class="text-input text-input-sm" min="0" max="100" step="1" />
+          </div>
+          <div class="form-group">
+            <label for="edit-role" class="field-label">บทบาทสมาชิก (Role)</label>
+            <select id="edit-role" class="select-input text-input-sm">
+              <option value="teacher">ครูผู้สอน</option>
+              <option value="supervisor">ศึกษานิเทศก์</option>
+              <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-status" class="field-label">สถานะบัญชี</label>
+            <select id="edit-status" class="select-input text-input-sm">
+              <option value="active">ใช้งานปกติ (Active)</option>
+              <option value="suspended">ระงับสิทธิ์ชั่วคราว (Suspended)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-other-note" class="field-label">ข้อมูลเพิ่มเติมจากผู้สอน</label>
+          <textarea id="edit-other-note" class="text-input text-input-sm" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="edit-admin-note" class="field-label">บันทึกผู้ดูแลระบบ (เห็นเฉพาะแอดมิน)</label>
+          <textarea id="edit-admin-note" class="text-input text-input-sm" rows="2" maxlength="500" placeholder="หมายเหตุภายในสำหรับแอดมิน..."></textarea>
+        </div>
+        <div id="admin-modal-status" class="helper-text" role="status"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-admin-delete-member" class="btn btn-danger">🗑️ ลบสมาชิก</button>
+          <div class="modal-actions-right">
+            <button type="button" id="btn-admin-cancel-modal" class="btn btn-outline-dark">ยกเลิก</button>
+            <button type="submit" id="btn-admin-save-member" class="btn btn-primary">💾 บันทึกการแก้ไข</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <footer class="app-footer">
     <div class="container footer-inner">
       <span>PISA &amp; Blueprint Coach AI · ครอบคลุม RT ป.1, NT ป.3 และ O-NET ป.6 / ม.3 / ม.6 (Test Blueprint 2569)</span>
-      <span>ทำงานแบบ Static Web App 100% — เปิดใช้งานแบบ Offline หรือผ่าน GitHub Pages ได้ทันที</span>
+      <span>ทำงานแบบ Static Web App 100% · ศธจ.นครราชสีมา</span>
     </div>
   </footer>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
-  <script src="blueprint-data.js?v=2569v3" defer></script>
-  <script src="demo-data.js?v=2569v3" defer></script>
-  <script src="prompt-engine.js?v=2569v3" defer></script>
-  <script src="firebase-service.js?v=2569v3" defer></script>
-  <script src="app.js?v=2569v3" defer></script>
+  <script src="blueprint-data.js?v=2569v4" defer></script>
+  <script src="demo-data.js?v=2569v4" defer></script>
+  <script src="prompt-engine.js?v=2569v4" defer></script>
+  <script src="firebase-service.js?v=2569v4" defer></script>
+  <script src="app.js?v=2569v4" defer></script>
 </body>
 </html>
