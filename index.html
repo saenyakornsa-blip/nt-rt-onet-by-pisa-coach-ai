@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PISA Coach AI (ป.6 / ม.3) — ถอดรหัสข้อสอบสู่วิธีสอน | ศธจ.นครราชสีมา</title>
+  <title>PISA &amp; Blueprint Coach AI (RT ป.1 · NT ป.3 · O-NET ป.6/ม.3/ม.6) | ศธจ.นครราชสีมา</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -13,8 +13,8 @@
   <header class="app-header">
     <div class="container header-inner">
       <div class="brand">
-        <div class="brand-badge">วาระ 4.1–4.3 | เตรียมสอบ ป.6 &amp; ม.3 แนว PISA</div>
-        <h1>PISA Coach AI <span class="brand-sub">ผู้ช่วยครูถอดรหัสเกณฑ์คะแนนและสร้างคำถามนำคิด</span></h1>
+        <div class="brand-badge">Test Blueprint 2569 ครบวงจร · RT ป.1 · NT ป.3 · O-NET ป.6 / ม.3 / ม.6</div>
+        <h1>PISA &amp; Blueprint Coach AI <span class="brand-sub">ผู้ช่วยครูถอดรหัสเกณฑ์คะแนนและสร้างคำถามนำคิด</span></h1>
         <p class="brand-org">กลุ่มนิเทศ ติดตาม และประเมินผล สำนักงานศึกษาธิการจังหวัดนครราชสีมา · ใช้งานฟรี ไม่ต้องเข้าสู่ระบบ</p>
       </div>
       <div class="header-actions">
@@ -41,11 +41,11 @@
   <section id="howto-banner" class="howto-banner hidden" aria-live="polite">
     <div class="container howto-inner">
       <div>
-        <strong>หลักการสำคัญ:</strong> เราไม่ใช้ AI เพื่อ "บอกเฉลย" แต่ใช้ AI <strong>ถอดรหัสเกณฑ์คะแนน</strong> และ <strong>สร้างคำถามนำคิด</strong> เพื่อให้นักเรียนทำข้อสอบแนว PISA ได้ด้วยตัวเอง
+        <strong>หลักการสำคัญ:</strong> เราไม่ใช้ AI เพื่อ "บอกเฉลย" แต่ใช้ AI <strong>ถอดรหัสเกณฑ์คะแนน (Test Blueprint 2569)</strong> และ <strong>สร้างคำถามนำคิด</strong> เพื่อให้นักเรียนทำข้อสอบได้ด้วยตัวเอง
         <ol class="howto-steps">
-          <li><strong>ขั้นที่ 1:</strong> เลือกระดับชั้น (ป.6 / ม.3), ด้านความฉลาดรู้ และเป้าหมายการสอน 1 ใน 4 โหมด</li>
-          <li><strong>ขั้นที่ 2:</strong> วางตัวชี้วัด (Test Blueprint) และโจทย์ข้อสอบ — หรือกดปุ่ม <em>โหลดตัวอย่างจำลอง</em> เพื่อดูแนวทาง</li>
-          <li><strong>ขั้นที่ 3:</strong> กด <strong>คัดลอก Prompt</strong> หรือกดเปิดใน <strong>Gemini / ChatGPT / Claude</strong> แล้ววางส่งได้ทันที (ถ้ามีรูปกราฟ/ตาราง ให้แนบรูปในแชท AI ด้วย)</li>
+          <li><strong>ขั้นที่ 1:</strong> เลือกระดับการสอบ (RT ป.1 / NT ป.3 / O-NET ป.6 / ม.3 / ม.6), วิชา และเป้าหมายการสอน 1 ใน 4 โหมด</li>
+          <li><strong>ขั้นที่ 2:</strong> เลือกตัวชี้วัดจาก <em>Test Blueprint 2569 (เติมให้อัตโนมัติ)</em> และวางโจทย์ข้อสอบ — หรือกด <em>โหลดตัวอย่างจำลอง</em> เพื่อดูแนวทางทันที</li>
+          <li><strong>ขั้นที่ 3:</strong> กด <strong>คัดลอก Prompt</strong> หรือกดเปิดใน <strong>Gemini / ChatGPT / Claude</strong> แล้ววางส่งได้ทันที (หากมีภาพ/กราฟ/ตาราง ให้แนบรูปในแชท AI ด้วย)</li>
         </ol>
       </div>
       <button type="button" id="btn-close-howto" class="btn-icon" aria-label="ปิดคำแนะนำ">✕</button>
@@ -59,33 +59,39 @@
       <div class="card">
         <div class="card-header">
           <span class="step-pill">ขั้นที่ 1</span>
-          <h2>กำหนดบริบทข้อสอบและวิธีสอน (เชื่อมวาระ 4.1–4.2)</h2>
+          <h2>เลือกระดับสอบ วิชา และวิธีสอน (Test Blueprint 2569)</h2>
         </div>
 
         <div class="form-group">
-          <label class="field-label">1. ระดับชั้น</label>
-          <div class="segmented-group" role="radiogroup" aria-label="ระดับชั้น">
-            <button type="button" class="seg-btn active" data-grade="p6" aria-checked="true">ประถมศึกษาปีที่ 6 (ป.6)</button>
-            <button type="button" class="seg-btn" data-grade="m3" aria-checked="false">มัธยมศึกษาปีที่ 3 (ม.3)</button>
+          <label class="field-label">1. ระดับการประเมิน / ข้อสอบ</label>
+          <div class="exam-grid" role="radiogroup" aria-label="ระดับการประเมิน">
+            <button type="button" class="exam-btn" data-exam="rt_p1" aria-checked="false">
+              <span class="exam-btn-title">RT ป.1</span>
+              <span class="exam-btn-sub">สพฐ. · 2 ฉบับ</span>
+            </button>
+            <button type="button" class="exam-btn" data-exam="nt_p3" aria-checked="false">
+              <span class="exam-btn-title">NT ป.3</span>
+              <span class="exam-btn-sub">สพฐ. · 2 วิชา</span>
+            </button>
+            <button type="button" class="exam-btn active" data-exam="onet_p6" aria-checked="true">
+              <span class="exam-btn-title">O-NET ป.6</span>
+              <span class="exam-btn-sub">สทศ. · แนว PISA</span>
+            </button>
+            <button type="button" class="exam-btn" data-exam="onet_m3" aria-checked="false">
+              <span class="exam-btn-title">O-NET ม.3</span>
+              <span class="exam-btn-sub">สทศ. · แนว PISA</span>
+            </button>
+            <button type="button" class="exam-btn" data-exam="onet_m6" aria-checked="false">
+              <span class="exam-btn-title">O-NET ม.6</span>
+              <span class="exam-btn-sub">สทศ. · 5 วิชา</span>
+            </button>
           </div>
+          <div id="exam-meta-note" class="exam-meta-note"></div>
         </div>
 
         <div class="form-group">
-          <label class="field-label">2. ด้านความฉลาดรู้แนว PISA / กลุ่มสาระ</label>
-          <div class="domain-grid" role="radiogroup" aria-label="ด้านความฉลาดรู้">
-            <button type="button" class="choice-card active" data-domain="reading" aria-checked="true">
-              <span class="choice-title">📖 การอ่าน (Reading)</span>
-              <span class="choice-desc">ภาษาไทย / อังกฤษ · จับใจความ ตีความ ประเมินความน่าเชื่อถือ</span>
-            </button>
-            <button type="button" class="choice-card" data-domain="math" aria-checked="false">
-              <span class="choice-title">📐 คณิตศาสตร์ (Math)</span>
-              <span class="choice-desc">แปลงโจทย์ปัญหาชีวิตจริงเป็นแบบจำลอง คำนวณ และให้เหตุผล</span>
-            </button>
-            <button type="button" class="choice-card" data-domain="science" aria-checked="false">
-              <span class="choice-title">🔬 วิทยาศาสตร์ (Science)</span>
-              <span class="choice-desc">อธิบายปรากฏการณ์ สืบเสาะหาความรู้ แปลผลตาราง/กราฟ</span>
-            </button>
-          </div>
+          <label class="field-label">2. วิชา / ฉบับสอบ</label>
+          <div id="subject-grid" class="subject-grid" role="radiogroup" aria-label="วิชาที่สอบ"></div>
         </div>
 
         <div class="form-group">
@@ -101,7 +107,7 @@
             </button>
             <button type="button" class="choice-card" data-mode="parallel" aria-checked="false">
               <span class="choice-title">🔄 สร้างโจทย์คู่ขนาน</span>
-              <span class="choice-desc">ออกโจทย์แนวคิดเดียวกันบริบทใหม่ 1–2 ข้อ เพื่อฝึกซ้ำทันที</span>
+              <span class="choice-desc">ออกโจทย์แนวคิดเดียวกันบริบทใหม่ 2 ข้อ เพื่อฝึกซ้ำทันที</span>
             </button>
             <button type="button" class="choice-card" data-mode="remedial" aria-checked="false">
               <span class="choice-title">🛠️ แผนซ่อมเสริม 10 นาที</span>
@@ -111,11 +117,18 @@
         </div>
 
         <div class="form-group">
-          <label for="select-item-type" class="field-label">4. ลักษณะข้อสอบ</label>
-          <select id="select-item-type" class="select-input">
-            <option value="auto">ให้ AI วิเคราะห์ตามโจทย์ที่วาง</option>
-            <option value="mc">ปรนัย / เลือกตอบ (4 ตัวเลือก หรือเลือกตอบเชิงซ้อน)</option>
-            <option value="constructed">อัตนัย / เขียนตอบสั้นหรืออธิบายเหตุผล</option>
+          <label for="select-item-format" class="field-label">4. รูปแบบข้อสอบ (เชื่อมเกณฑ์คะแนน)</label>
+          <select id="select-item-format" class="select-input">
+            <option value="auto">ให้ AI วิเคราะห์รูปแบบข้อสอบอัตโนมัติ</option>
+            <option value="mc">ปรนัย 4 ตัวเลือก 1 คำตอบ</option>
+            <option value="mc_5_1">ปรนัย 5 ตัวเลือก 1 คำตอบ (O-NET ม.6)</option>
+            <option value="mc_5_2">ปรนัย 5 ตัวเลือก 2 คำตอบ</option>
+            <option value="complex_mc">เลือกตอบเชิงซ้อน (ถูก/ผิด หรือ ใช่/ไม่ใช่ หลายข้อย่อย)</option>
+            <option value="matching">จับคู่ / เลือกตอบจากแต่ละหมวดสัมพันธ์กัน</option>
+            <option value="ordering">เรียงลำดับขั้นตอน / ข้อความ</option>
+            <option value="gridin">ระบายตัวเลขที่เป็นคำตอบ / เติมคำตอบสั้น (คณิตศาสตร์ / NT)</option>
+            <option value="constructed">อัตนัยเขียนตอบ / เล่าเรื่องจากภาพ / ตอบอิสระ / แสดงวิธีทำ</option>
+            <option value="performance">ภาคปฏิบัติอ่านออกเสียง (RT ป.1)</option>
           </select>
         </div>
       </div>
@@ -128,23 +141,28 @@
             <h2>ใส่วัตถุดิบข้อสอบ (ตัวชี้วัด &amp; โจทย์)</h2>
           </div>
           <button type="button" id="btn-load-demo" class="btn btn-demo">
-            ⚡ โหลดตัวอย่างจำลอง (<span id="demo-badge-label">ป.6 · การอ่าน</span>)
+            ⚡ โหลดตัวอย่างจำลอง (<span id="demo-badge-label">O-NET ป.6 · ภาษาไทย</span>)
           </button>
         </div>
 
+        <div id="blueprint-summary" class="blueprint-summary-pill" role="note"></div>
+
         <div id="demo-notice" class="notice-bar hidden" role="status">
-          <span>📌 กำลังแสดง <strong>ตัวอย่างจำลองแนว PISA</strong> (ไม่ใช่ข้อสอบจริงของ สทศ.) เพื่อใช้สาธิตโครงสร้าง — กดดูผลลัพธ์ตัวอย่างได้ที่แผงด้านขวา</span>
+          <span>📌 กำลังแสดง <strong>ตัวอย่างจำลองตาม Test Blueprint 2569</strong> (ไม่ใช่ข้อสอบจริงของ สพฐ./สทศ.) เพื่อใช้สาธิตโครงสร้าง — กดดูผลลัพธ์ตัวอย่างได้ที่แผงด้านขวา</span>
         </div>
 
         <div class="form-group">
-          <label for="input-blueprint" class="field-label">
-            ตัวชี้วัด / ผังการสร้างข้อสอบ (Test Blueprint) <span class="label-hint">(ไม่ใส่ก็ได้)</span>
+          <label for="select-blueprint-strand" class="field-label">
+            เลือกสาระ/ตัวชี้วัดจาก Test Blueprint 2569 <span class="label-hint">(เติมให้อัตโนมัติ)</span>
           </label>
+          <div class="blueprint-picker-wrap">
+            <select id="select-blueprint-strand" class="select-input"></select>
+          </div>
           <textarea
             id="input-blueprint"
             class="text-input"
             rows="2"
-            placeholder="เช่น ท 1.1 ป.6/3 อ่านเรื่องสั้น ๆ แล้วแยกข้อเท็จจริงและข้อคิดเห็น หรือสมรรถนะการตีความข้อมูล..."
+            placeholder="เลือกจากรายการด้านบน หรือพิมพ์รหัสตัวชี้วัดเอง เช่น ท 1.1 ป.6/4, ค 1.1 ม.3/3..."
           ></textarea>
         </div>
 
@@ -157,7 +175,7 @@
             id="input-question"
             class="text-input"
             rows="7"
-            placeholder="วางข้อความสถานการณ์ ตารางข้อมูล คำถาม และตัวเลือก ก–ง ที่นี่ (หากไม่มีข้อความ สามารถติ๊กช่องแนบรูปด้านล่างแล้วไปวางรูปภาพใน Gemini/ChatGPT ได้โดยตรง)"
+            placeholder="วางข้อความสถานการณ์ ตารางข้อมูล คำถาม และตัวเลือกที่นี่ (หากมีรูปกราฟ/ตาราง หรือหน้าข้อสอบเป็นภาพ สามารถติ๊กช่องด้านล่างแล้วแนบรูปในแชท AI ได้โดยตรง)"
           ></textarea>
         </div>
 
@@ -239,8 +257,8 @@
               <div class="stat-label">เปิดต่อใน AI</div>
             </div>
             <div class="stat-box">
-              <div class="stat-value" id="stat-grade-split">0 / 0</div>
-              <div class="stat-label">ป.6 / ม.3</div>
+              <div class="stat-value" id="stat-total-live">0</div>
+              <div class="stat-label">รันสด API</div>
             </div>
           </div>
 
@@ -294,7 +312,7 @@
 
   <footer class="app-footer">
     <div class="container footer-inner">
-      <span>PISA Coach AI · ออกแบบเพื่อการประชุมเตรียมความพร้อมนักเรียน ป.6 และ ม.3 (วาระ 4.1–4.3)</span>
+      <span>PISA &amp; Blueprint Coach AI · ครอบคลุม RT ป.1, NT ป.3 และ O-NET ป.6 / ม.3 / ม.6 (Test Blueprint 2569)</span>
       <span>ทำงานแบบ Static Web App 100% — เปิดใช้งานแบบ Offline หรือผ่าน GitHub Pages ได้ทันที</span>
     </div>
   </footer>
@@ -302,6 +320,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
+  <script src="blueprint-data.js" defer></script>
   <script src="demo-data.js" defer></script>
   <script src="prompt-engine.js" defer></script>
   <script src="firebase-service.js" defer></script>

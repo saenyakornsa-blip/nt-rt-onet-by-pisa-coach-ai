@@ -30,7 +30,13 @@
   }
 
   function getAuthProviderName(user) {
-    return isGoogleUser(user) ? 'google.com' : 'anonymous';
+    return isGoogleUser(user) ? 'google' : 'anonymous';
+  }
+
+  function normalizeAction(rawAction) {
+    if (rawAction === 'copy') return 'copy';
+    if (rawAction === 'live_run' || rawAction === 'run_live_ai') return 'run_live_ai';
+    return 'open_ai';
   }
 
   function notifyAuth() {
@@ -96,7 +102,7 @@
     if (unsubStats) unsubStats();
     unsubStats = db
       .collection('stats_summary')
-      .doc('global')
+      .doc('v2_global')
       .onSnapshot(
         (snap) => {
           const data = snap.exists ? snap.data() : null;
@@ -118,7 +124,8 @@
 
     if (isFileProtocol()) {
       initStatus = 'offline';
-      initMessage = 'เปิดจากไฟล์ในเครื่อง (Offline): ใช้ประกอบ Prompt และดูตัวอย่างได้เต็มรูปแบบ (ล็อกอิน Gmail และสถิติจะทำงานเมื่อเปิดผ่านลิงก์เว็บ)';
+      initMessage =
+        'เปิดจากไฟล์ในเครื่อง (Offline): ใช้ประกอบ Prompt และดูตัวอย่างได้เต็มรูปแบบ (ล็อกอิน Gmail และสถิติจะทำงานเมื่อเปิดผ่านลิงก์เว็บ)';
       notifyAuth();
       return;
     }
@@ -226,11 +233,11 @@
       if (!user) return;
 
       const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
-      const action = payload.action;
-      const grade = payload.grade;
-      const domain = payload.domain;
+      const action = normalizeAction(payload.action);
+      const exam = payload.exam;
+      const subject = payload.subject;
       const mode = payload.mode;
-      const itemType = payload.itemType || 'auto';
+      const itemFormat = payload.itemFormat || 'auto';
       const isDemo = Boolean(payload.isDemo);
       const hasImage = Boolean(payload.hasImage);
 
@@ -240,10 +247,10 @@
         userEmail: isGoogleUser(user) ? String(user.email || '').slice(0, 160) : '',
         userName: isGoogleUser(user) ? String(user.displayName || '').slice(0, 120) : '',
         action,
-        grade,
-        domain,
+        exam,
+        subject,
         mode,
-        itemType,
+        itemFormat,
         isDemo,
         hasImage,
         createdAt: serverTs
@@ -251,11 +258,10 @@
 
       const logPromise = db.collection('usage_logs').add(logDoc);
 
-      const statsRef = db.collection('stats_summary').doc('global');
+      const statsRef = db.collection('stats_summary').doc('v2_global');
       const isCopy = action === 'copy' ? 1 : 0;
-      const isAiOpen =
-        action === 'open_gemini' || action === 'open_chatgpt' || action === 'open_claude' ? 1 : 0;
-      const isLiveRun = action === 'live_run' ? 1 : 0;
+      const isAiOpen = action === 'open_ai' ? 1 : 0;
+      const isLiveRun = action === 'run_live_ai' ? 1 : 0;
 
       const statsPromise = db.runTransaction(async (tx) => {
         const snap = await tx.get(statsRef);
@@ -265,11 +271,18 @@
           totalCopies: (cur.totalCopies || 0) + isCopy,
           totalAiOpens: (cur.totalAiOpens || 0) + isAiOpen,
           totalLiveRuns: (cur.totalLiveRuns || 0) + isLiveRun,
-          grade_p6: (cur.grade_p6 || 0) + (grade === 'p6' ? 1 : 0),
-          grade_m3: (cur.grade_m3 || 0) + (grade === 'm3' ? 1 : 0),
-          domain_reading: (cur.domain_reading || 0) + (domain === 'reading' ? 1 : 0),
-          domain_math: (cur.domain_math || 0) + (domain === 'math' ? 1 : 0),
-          domain_science: (cur.domain_science || 0) + (domain === 'science' ? 1 : 0),
+          exam_rt_p1: (cur.exam_rt_p1 || 0) + (exam === 'rt_p1' ? 1 : 0),
+          exam_nt_p3: (cur.exam_nt_p3 || 0) + (exam === 'nt_p3' ? 1 : 0),
+          exam_onet_p6: (cur.exam_onet_p6 || 0) + (exam === 'onet_p6' ? 1 : 0),
+          exam_onet_m3: (cur.exam_onet_m3 || 0) + (exam === 'onet_m3' ? 1 : 0),
+          exam_onet_m6: (cur.exam_onet_m6 || 0) + (exam === 'onet_m6' ? 1 : 0),
+          subj_rt_oral: (cur.subj_rt_oral || 0) + (subject === 'rt_oral' ? 1 : 0),
+          subj_rt_comp: (cur.subj_rt_comp || 0) + (subject === 'rt_comp' ? 1 : 0),
+          subj_thai: (cur.subj_thai || 0) + (subject === 'thai' ? 1 : 0),
+          subj_eng: (cur.subj_eng || 0) + (subject === 'eng' ? 1 : 0),
+          subj_math: (cur.subj_math || 0) + (subject === 'math' ? 1 : 0),
+          subj_science: (cur.subj_science || 0) + (subject === 'science' ? 1 : 0),
+          subj_soc: (cur.subj_soc || 0) + (subject === 'soc' ? 1 : 0),
           mode_decoder: (cur.mode_decoder || 0) + (mode === 'decoder' ? 1 : 0),
           mode_scaffolding: (cur.mode_scaffolding || 0) + (mode === 'scaffolding' ? 1 : 0),
           mode_parallel: (cur.mode_parallel || 0) + (mode === 'parallel' ? 1 : 0),

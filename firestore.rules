@@ -1,7 +1,9 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model — PISA Coach AI (ป.6 / ม.3)
+// Assumed Data Model — PISA & Blueprint Coach AI (V2)
+// Covers RT ป.1, NT ป.3, O-NET ป.6, O-NET ม.3, and O-NET ม.6
+// (with legacy V1 stats_summary/global compatibility preserved)
 // ===============================================================
 //
 // Auth Model:
@@ -19,39 +21,34 @@ rules_version = '2';
 //   - createdAt: timestamp (required, immutable on update)
 //   - lastLoginAt: timestamp (required, == request.time)
 //
-// Collection: usage_logs (append-only)
+// Collection: usage_logs (append-only, V2 schema)
 // Document ID: {logId} (auto-generated)
 // Fields:
 //   - uid: string (required, == request.auth.uid, <= 128 chars)
-//   - authProvider: string (required, in ['google.com', 'anonymous'])
-//   - userEmail: string (required, <= 160 chars)
+//   - authProvider: string (required, in ['anonymous', 'google', 'password', 'other'])
+//   - userEmail: string (required, <= 200 chars)
 //   - userName: string (required, <= 120 chars)
-//   - action: string (required, in ['copy', 'open_gemini', 'open_chatgpt', 'open_claude', 'live_run'])
-//   - grade: string (required, in ['p6', 'm3'])
-//   - domain: string (required, in ['reading', 'math', 'science'])
+//   - action: string (required, in ['copy', 'open_ai', 'run_live_ai'])
+//   - exam: string (required, in ['rt_p1', 'nt_p3', 'onet_p6', 'onet_m3', 'onet_m6'])
+//   - subject: string (required, in ['rt_oral', 'rt_comp', 'thai', 'eng', 'math', 'science', 'soc'])
 //   - mode: string (required, in ['decoder', 'scaffolding', 'parallel', 'remedial'])
-//   - itemType: string (required, in ['auto', 'mc', 'constructed'])
+//   - itemFormat: string (required, in ['auto', 'mc', 'mc_5_1', 'mc_5_2', 'complex_mc', 'matching', 'ordering', 'gridin', 'constructed', 'performance'])
 //   - isDemo: bool (required)
 //   - hasImage: bool (required)
 //   - createdAt: timestamp (required, == request.time)
 //
 // Collection: stats_summary
-// Document ID: 'global' (singleton aggregate counter document, zero PII)
-// Fields:
-//   - totalEvents: int (required, [0..1] on create, +0/+1 on update)
-//   - totalCopies: int (required, [0..1] on create, +0/+1 on update)
-//   - totalAiOpens: int (required, [0..1] on create, +0/+1 on update)
-//   - totalLiveRuns: int (required, [0..1] on create, +0/+1 on update)
-//   - grade_p6: int (required, [0..1] on create, +0/+1 on update)
-//   - grade_m3: int (required, [0..1] on create, +0/+1 on update)
-//   - domain_reading: int (required, [0..1] on create, +0/+1 on update)
-//   - domain_math: int (required, [0..1] on create, +0/+1 on update)
-//   - domain_science: int (required, [0..1] on create, +0/+1 on update)
-//   - mode_decoder: int (required, [0..1] on create, +0/+1 on update)
-//   - mode_scaffolding: int (required, [0..1] on create, +0/+1 on update)
-//   - mode_parallel: int (required, [0..1] on create, +0/+1 on update)
-//   - mode_remedial: int (required, [0..1] on create, +0/+1 on update)
+// Document ID: 'v2_global' (V2 singleton aggregate counter document, zero PII)
+// Fields (21 keys):
+//   - totalEvents: int (required, == 1 on create, +1 on update)
+//   - totalCopies, totalAiOpens, totalLiveRuns: int (required, [0..1], sum == 1)
+//   - exam_rt_p1, exam_nt_p3, exam_onet_p6, exam_onet_m3, exam_onet_m6: int (required, [0..1], sum == 1)
+//   - subj_rt_oral, subj_rt_comp, subj_thai, subj_eng, subj_math, subj_science, subj_soc: int (required, [0..1], sum == 1)
+//   - mode_decoder, mode_scaffolding, mode_parallel, mode_remedial: int (required, [0..1], sum == 1)
 //   - updatedAt: timestamp (required, == request.time)
+//
+// Legacy Document ID: 'global' (V1 singleton aggregate counter document, 14 keys)
+//   Preserved for backward compatibility.
 //
 // ===============================================================
 
@@ -62,19 +59,19 @@ service cloud.firestore {
     // Helper Functions
     // ===============================================================
 
-    // Check if the caller is authenticated (anonymous or Google Sign-In)
-    function isAuthenticated() {
+    // Check if the caller is signed in (anonymous, Google, password, or other Firebase Auth)
+    function isSignedIn() {
       return request.auth != null;
     }
 
     // Check if the caller owns the user-scoped document path
     function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     // Check if the caller owns an existing document via its uid field
     function isDocOwner() {
-      return isAuthenticated() && resource.data.uid == request.auth.uid;
+      return isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Verify uid matches the caller on create
@@ -153,43 +150,55 @@ service cloud.firestore {
         'userEmail',
         'userName',
         'action',
-        'grade',
-        'domain',
+        'exam',
+        'subject',
         'mode',
-        'itemType',
+        'itemFormat',
         'isDemo',
         'hasImage',
         'createdAt'
       ];
     }
 
-    // Validator for append-only usage_logs/{logId}
+    // Validator for append-only V2 usage_logs/{logId}
     function isValidUsageLog(data) {
       return hasExactFields(usageLogFields()) &&
         data.uid is string &&
         data.uid.size() <= 128 &&
         data.uid == request.auth.uid &&
         data.authProvider is string &&
-        data.authProvider in ['google.com', 'anonymous'] &&
-        isValidString(data.userEmail, 160) &&
+        data.authProvider in ['anonymous', 'google', 'password', 'other'] &&
+        isValidString(data.userEmail, 200) &&
         isValidString(data.userName, 120) &&
         data.action is string &&
-        data.action in ['copy', 'open_gemini', 'open_chatgpt', 'open_claude', 'live_run'] &&
-        data.grade is string &&
-        data.grade in ['p6', 'm3'] &&
-        data.domain is string &&
-        data.domain in ['reading', 'math', 'science'] &&
+        data.action in ['copy', 'open_ai', 'run_live_ai'] &&
+        data.exam is string &&
+        data.exam in ['rt_p1', 'nt_p3', 'onet_p6', 'onet_m3', 'onet_m6'] &&
+        data.subject is string &&
+        data.subject in ['rt_oral', 'rt_comp', 'thai', 'eng', 'math', 'science', 'soc'] &&
         data.mode is string &&
         data.mode in ['decoder', 'scaffolding', 'parallel', 'remedial'] &&
-        data.itemType is string &&
-        data.itemType in ['auto', 'mc', 'constructed'] &&
+        data.itemFormat is string &&
+        data.itemFormat in ['auto', 'mc', 'mc_5_1', 'mc_5_2', 'complex_mc', 'matching', 'ordering', 'gridin', 'constructed', 'performance'] &&
         data.isDemo is bool &&
         data.hasImage is bool &&
         data.createdAt is timestamp &&
         data.createdAt == request.time;
     }
 
-    function statsSummaryFields() {
+    function isValidStatsCounterInitial(val) {
+      return val is int && val >= 0 && val <= 1;
+    }
+
+    function isValidStatsCounterIncrement(newVal, oldVal) {
+      return newVal is int &&
+        oldVal is int &&
+        newVal >= oldVal &&
+        newVal <= oldVal + 1;
+    }
+
+    // --- Legacy V1 stats_summary/global (14 keys) ---
+    function legacyStatsSummaryFields() {
       return [
         'totalEvents',
         'totalCopies',
@@ -208,19 +217,8 @@ service cloud.firestore {
       ];
     }
 
-    function isValidStatsCounterInitial(val) {
-      return val is int && val >= 0 && val <= 1;
-    }
-
-    function isValidStatsCounterIncrement(newVal, oldVal) {
-      return newVal is int &&
-        oldVal is int &&
-        newVal >= oldVal &&
-        newVal <= oldVal + 1;
-    }
-
-    function isValidStatsSummaryCreate(data) {
-      return hasExactFields(statsSummaryFields()) &&
+    function isValidLegacyStatsSummaryCreate(data) {
+      return hasExactFields(legacyStatsSummaryFields()) &&
         isValidStatsCounterInitial(data.totalEvents) &&
         isValidStatsCounterInitial(data.totalCopies) &&
         isValidStatsCounterInitial(data.totalAiOpens) &&
@@ -238,8 +236,8 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
-    function isValidStatsSummaryUpdate(newData, oldData) {
-      return hasExactFields(statsSummaryFields()) &&
+    function isValidLegacyStatsSummaryUpdate(newData, oldData) {
+      return hasExactFields(legacyStatsSummaryFields()) &&
         isValidStatsCounterIncrement(newData.totalEvents, oldData.totalEvents) &&
         isValidStatsCounterIncrement(newData.totalCopies, oldData.totalCopies) &&
         isValidStatsCounterIncrement(newData.totalAiOpens, oldData.totalAiOpens) &&
@@ -253,6 +251,110 @@ service cloud.firestore {
         isValidStatsCounterIncrement(newData.mode_scaffolding, oldData.mode_scaffolding) &&
         isValidStatsCounterIncrement(newData.mode_parallel, oldData.mode_parallel) &&
         isValidStatsCounterIncrement(newData.mode_remedial, oldData.mode_remedial) &&
+        newData.updatedAt is timestamp &&
+        newData.updatedAt == request.time;
+    }
+
+    // --- V2 stats_summary/v2_global (21 keys) ---
+    function v2StatsSummaryFields() {
+      return [
+        'totalEvents',
+        'totalCopies',
+        'totalAiOpens',
+        'totalLiveRuns',
+        'exam_rt_p1',
+        'exam_nt_p3',
+        'exam_onet_p6',
+        'exam_onet_m3',
+        'exam_onet_m6',
+        'subj_rt_oral',
+        'subj_rt_comp',
+        'subj_thai',
+        'subj_eng',
+        'subj_math',
+        'subj_science',
+        'subj_soc',
+        'mode_decoder',
+        'mode_scaffolding',
+        'mode_parallel',
+        'mode_remedial',
+        'updatedAt'
+      ];
+    }
+
+    function isValidV2StatsSummaryCreate(data) {
+      return hasExactFields(v2StatsSummaryFields()) &&
+        isValidStatsCounterInitial(data.totalEvents) &&
+        isValidStatsCounterInitial(data.totalCopies) &&
+        isValidStatsCounterInitial(data.totalAiOpens) &&
+        isValidStatsCounterInitial(data.totalLiveRuns) &&
+        isValidStatsCounterInitial(data.exam_rt_p1) &&
+        isValidStatsCounterInitial(data.exam_nt_p3) &&
+        isValidStatsCounterInitial(data.exam_onet_p6) &&
+        isValidStatsCounterInitial(data.exam_onet_m3) &&
+        isValidStatsCounterInitial(data.exam_onet_m6) &&
+        isValidStatsCounterInitial(data.subj_rt_oral) &&
+        isValidStatsCounterInitial(data.subj_rt_comp) &&
+        isValidStatsCounterInitial(data.subj_thai) &&
+        isValidStatsCounterInitial(data.subj_eng) &&
+        isValidStatsCounterInitial(data.subj_math) &&
+        isValidStatsCounterInitial(data.subj_science) &&
+        isValidStatsCounterInitial(data.subj_soc) &&
+        isValidStatsCounterInitial(data.mode_decoder) &&
+        isValidStatsCounterInitial(data.mode_scaffolding) &&
+        isValidStatsCounterInitial(data.mode_parallel) &&
+        isValidStatsCounterInitial(data.mode_remedial) &&
+        data.totalEvents == 1 &&
+        (data.totalCopies + data.totalAiOpens + data.totalLiveRuns) == 1 &&
+        (data.exam_rt_p1 + data.exam_nt_p3 + data.exam_onet_p6 + data.exam_onet_m3 + data.exam_onet_m6) == 1 &&
+        (data.subj_rt_oral + data.subj_rt_comp + data.subj_thai + data.subj_eng + data.subj_math + data.subj_science + data.subj_soc) == 1 &&
+        (data.mode_decoder + data.mode_scaffolding + data.mode_parallel + data.mode_remedial) == 1 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidV2StatsSummaryUpdate(newData, oldData) {
+      return hasExactFields(v2StatsSummaryFields()) &&
+        isValidStatsCounterIncrement(newData.totalEvents, oldData.totalEvents) &&
+        isValidStatsCounterIncrement(newData.totalCopies, oldData.totalCopies) &&
+        isValidStatsCounterIncrement(newData.totalAiOpens, oldData.totalAiOpens) &&
+        isValidStatsCounterIncrement(newData.totalLiveRuns, oldData.totalLiveRuns) &&
+        isValidStatsCounterIncrement(newData.exam_rt_p1, oldData.exam_rt_p1) &&
+        isValidStatsCounterIncrement(newData.exam_nt_p3, oldData.exam_nt_p3) &&
+        isValidStatsCounterIncrement(newData.exam_onet_p6, oldData.exam_onet_p6) &&
+        isValidStatsCounterIncrement(newData.exam_onet_m3, oldData.exam_onet_m3) &&
+        isValidStatsCounterIncrement(newData.exam_onet_m6, oldData.exam_onet_m6) &&
+        isValidStatsCounterIncrement(newData.subj_rt_oral, oldData.subj_rt_oral) &&
+        isValidStatsCounterIncrement(newData.subj_rt_comp, oldData.subj_rt_comp) &&
+        isValidStatsCounterIncrement(newData.subj_thai, oldData.subj_thai) &&
+        isValidStatsCounterIncrement(newData.subj_eng, oldData.subj_eng) &&
+        isValidStatsCounterIncrement(newData.subj_math, oldData.subj_math) &&
+        isValidStatsCounterIncrement(newData.subj_science, oldData.subj_science) &&
+        isValidStatsCounterIncrement(newData.subj_soc, oldData.subj_soc) &&
+        isValidStatsCounterIncrement(newData.mode_decoder, oldData.mode_decoder) &&
+        isValidStatsCounterIncrement(newData.mode_scaffolding, oldData.mode_scaffolding) &&
+        isValidStatsCounterIncrement(newData.mode_parallel, oldData.mode_parallel) &&
+        isValidStatsCounterIncrement(newData.mode_remedial, oldData.mode_remedial) &&
+        newData.totalEvents == oldData.totalEvents + 1 &&
+        ((newData.totalCopies - oldData.totalCopies) +
+         (newData.totalAiOpens - oldData.totalAiOpens) +
+         (newData.totalLiveRuns - oldData.totalLiveRuns)) == 1 &&
+        ((newData.exam_rt_p1 - oldData.exam_rt_p1) +
+         (newData.exam_nt_p3 - oldData.exam_nt_p3) +
+         (newData.exam_onet_p6 - oldData.exam_onet_p6) +
+         (newData.exam_onet_m3 - oldData.exam_onet_m3) +
+         (newData.exam_onet_m6 - oldData.exam_onet_m6)) == 1 &&
+        ((newData.subj_rt_oral - oldData.subj_rt_oral) +
+         (newData.subj_rt_comp - oldData.subj_rt_comp) +
+         (newData.subj_thai - oldData.subj_thai) +
+         (newData.subj_eng - oldData.subj_eng) +
+         (newData.subj_math - oldData.subj_math) +
+         (newData.subj_science - oldData.subj_science) +
+         (newData.subj_soc - oldData.subj_soc)) == 1 &&
+        ((newData.mode_decoder - oldData.mode_decoder) +
+         (newData.mode_scaffolding - oldData.mode_scaffolding) +
+         (newData.mode_parallel - oldData.mode_parallel) +
+         (newData.mode_remedial - oldData.mode_remedial)) == 1 &&
         newData.updatedAt is timestamp &&
         newData.updatedAt == request.time;
     }
@@ -277,21 +379,23 @@ service cloud.firestore {
     // 2. Append-only teacher prompt usage logs (readable only by the owner)
     match /usage_logs/{logId} {
       allow read: if isDocOwner();
-      allow create: if isAuthenticated() &&
+      allow create: if isSignedIn() &&
         uidUnchanged() &&
         isValidUsageLog(request.resource.data);
       allow update, delete: if false;
     }
 
-    // 3. Public live stats aggregate singleton ('global') — non-PII counters only
+    // 3. Public live stats aggregate singletons ('v2_global' and legacy 'global') — non-PII counters only
     match /stats_summary/{docId} {
       allow read: if true;
-      allow create: if isAuthenticated() &&
-        docId == 'global' &&
-        isValidStatsSummaryCreate(request.resource.data);
-      allow update: if isAuthenticated() &&
-        docId == 'global' &&
-        isValidStatsSummaryUpdate(request.resource.data, resource.data);
+      allow create: if isSignedIn() && (
+        (docId == 'v2_global' && isValidV2StatsSummaryCreate(request.resource.data)) ||
+        (docId == 'global' && isValidLegacyStatsSummaryCreate(request.resource.data))
+      );
+      allow update: if isSignedIn() && (
+        (docId == 'v2_global' && isValidV2StatsSummaryUpdate(request.resource.data, resource.data)) ||
+        (docId == 'global' && isValidLegacyStatsSummaryUpdate(request.resource.data, resource.data))
+      );
       allow delete: if false;
     }
 

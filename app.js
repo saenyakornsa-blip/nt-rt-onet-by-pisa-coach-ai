@@ -1,10 +1,12 @@
 (function () {
   'use strict';
 
-  const { GRADE_META, DOMAIN_META, buildPrompt, DEMO_ITEMS, FirebaseService } = window.PISACoach;
+  const { EXAMS, SUBJECT_META, BLUEPRINTS, buildPrompt, DEMO_ITEMS, FirebaseService } = window.PISACoach;
 
   const ACTION_LABELS = {
     copy: '📋 คัดลอก Prompt',
+    open_ai: '✨ เปิดต่อใน AI',
+    run_live_ai: '⚡ รันสด API',
     open_gemini: '✨ เปิด Gemini',
     open_chatgpt: '💬 เปิด ChatGPT',
     open_claude: '🧠 เปิด Claude',
@@ -19,10 +21,10 @@
   };
 
   const state = {
-    grade: 'p6',
-    domain: 'reading',
+    exam: 'onet_p6',
+    subject: 'thai',
     mode: 'decoder',
-    itemType: 'auto',
+    itemFormat: 'auto',
     blueprint: '',
     question: '',
     hasImage: false,
@@ -41,12 +43,15 @@
     btnHowto: document.getElementById('btn-howto'),
     btnCloseHowto: document.getElementById('btn-close-howto'),
     howtoBanner: document.getElementById('howto-banner'),
-    gradeBtns: document.querySelectorAll('[data-grade]'),
-    domainBtns: document.querySelectorAll('[data-domain]'),
+    examBtns: document.querySelectorAll('[data-exam]'),
+    examMetaNote: document.getElementById('exam-meta-note'),
+    subjectGrid: document.getElementById('subject-grid'),
     modeBtns: document.querySelectorAll('[data-mode]'),
-    selectItemType: document.getElementById('select-item-type'),
+    selectItemFormat: document.getElementById('select-item-format'),
     btnLoadDemo: document.getElementById('btn-load-demo'),
     demoBadgeLabel: document.getElementById('demo-badge-label'),
+    blueprintSummary: document.getElementById('blueprint-summary'),
+    selectBlueprintStrand: document.getElementById('select-blueprint-strand'),
     demoNotice: document.getElementById('demo-notice'),
     inputBlueprint: document.getElementById('input-blueprint'),
     inputQuestion: document.getElementById('input-question'),
@@ -70,7 +75,7 @@
     statTotalEvents: document.getElementById('stat-total-events'),
     statTotalCopies: document.getElementById('stat-total-copies'),
     statTotalAi: document.getElementById('stat-total-ai'),
-    statGradeSplit: document.getElementById('stat-grade-split'),
+    statTotalLive: document.getElementById('stat-total-live'),
     statsBreakdown: document.getElementById('stats-breakdown'),
     btnRefreshHistory: document.getElementById('btn-refresh-history'),
     myHistoryContent: document.getElementById('my-history-content'),
@@ -154,26 +159,8 @@
     return html.join('\n');
   }
 
-  function getDemoKey() {
-    return `${state.grade}-${state.domain}`;
-  }
-
-  function loadMatchingDemo() {
-    const item = DEMO_ITEMS[getDemoKey()];
-    if (!item) return;
-
-    state.blueprint = item.blueprint;
-    state.question = item.question;
-    state.hasImage = Boolean(item.hasImage);
-    state.isDemoLoaded = true;
-    state.isCustomText = false;
-
-    els.inputBlueprint.value = state.blueprint;
-    els.inputQuestion.value = state.question;
-    els.checkHasImage.checked = state.hasImage;
-    els.demoNotice.classList.remove('hidden');
-
-    renderAll();
+  function getBlueprintKey() {
+    return `${state.exam}:${state.subject}`;
   }
 
   function setActiveButtons(nodeList, attrName, activeValue) {
@@ -184,8 +171,102 @@
     });
   }
 
+  function renderSubjectsForExam() {
+    const examInfo = EXAMS[state.exam];
+    if (!examInfo) return;
+
+    if (!examInfo.subjects.includes(state.subject)) {
+      state.subject = examInfo.subjects[0];
+    }
+
+    els.examMetaNote.textContent = `${examInfo.fullLabel} (${examInfo.examDateNote})`;
+
+    els.subjectGrid.innerHTML = '';
+    examInfo.subjects.forEach((subjId) => {
+      const meta = SUBJECT_META[subjId];
+      if (!meta) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `choice-card subject-btn${subjId === state.subject ? ' active' : ''}`;
+      btn.setAttribute('data-subject', subjId);
+      btn.setAttribute('aria-checked', subjId === state.subject ? 'true' : 'false');
+      btn.innerHTML = `<span class="choice-title">${escapeHtml(meta.icon)} ${escapeHtml(meta.shortLabel)}</span>`;
+
+      btn.addEventListener('click', () => {
+        if (state.subject === subjId) return;
+        state.subject = subjId;
+        if (state.isDemoLoaded && !state.isCustomText) {
+          loadMatchingDemo();
+        } else {
+          syncBlueprintPicker(true);
+          renderAll();
+        }
+      });
+
+      els.subjectGrid.appendChild(btn);
+    });
+  }
+
+  function syncBlueprintPicker(applyDefaultStrand) {
+    const bp = BLUEPRINTS[getBlueprintKey()];
+    if (!bp) {
+      els.blueprintSummary.textContent = '';
+      els.selectBlueprintStrand.innerHTML = '<option value="">-- พิมพ์ตัวชี้วัดเอง --</option>';
+      return;
+    }
+
+    els.blueprintSummary.textContent = `📘 โครงสร้างข้อสอบ 2569: ${bp.summary}`;
+
+    const optionsHtml = [
+      '<option value="">-- เลือกสาระ / ตัวชี้วัดจาก Test Blueprint 2569 --</option>',
+      ...bp.strands.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`)
+    ];
+    els.selectBlueprintStrand.innerHTML = optionsHtml.join('');
+
+    const matched = bp.strands.find((s) => s.text === state.blueprint);
+    if (matched) {
+      els.selectBlueprintStrand.value = matched.id;
+    } else if (applyDefaultStrand && !state.isCustomText && bp.strands.length) {
+      const first = bp.strands[0];
+      els.selectBlueprintStrand.value = first.id;
+      state.blueprint = first.text;
+      els.inputBlueprint.value = first.text;
+      if (first.format) {
+        state.itemFormat = first.format;
+        els.selectItemFormat.value = first.format;
+      }
+    } else {
+      els.selectBlueprintStrand.value = '';
+    }
+  }
+
+  function loadMatchingDemo() {
+    renderSubjectsForExam();
+    const key = getBlueprintKey();
+    const item = DEMO_ITEMS[key];
+    const bp = BLUEPRINTS[key];
+    if (!item) return;
+
+    state.blueprint = item.blueprint;
+    state.question = item.question;
+    state.hasImage = Boolean(item.hasImage);
+    state.itemFormat = item.itemFormat || (bp && bp.defaultFormat) || 'auto';
+    state.isDemoLoaded = true;
+    state.isCustomText = false;
+
+    els.inputBlueprint.value = state.blueprint;
+    els.inputQuestion.value = state.question;
+    els.checkHasImage.checked = state.hasImage;
+    els.selectItemFormat.value = state.itemFormat;
+    els.demoNotice.classList.remove('hidden');
+
+    syncBlueprintPicker(false);
+    renderAll();
+  }
+
   function renderShowcase() {
-    const item = DEMO_ITEMS[getDemoKey()];
+    const item = DEMO_ITEMS[getBlueprintKey()];
     if (state.isDemoLoaded && item && item.outputs && item.outputs[state.mode]) {
       const headerHtml = `<h3>${escapeHtml(item.title)}</h3>`;
       els.showcaseContent.innerHTML = headerHtml + renderSafeMarkdown(item.outputs[state.mode]);
@@ -201,13 +282,13 @@
   }
 
   function renderAll() {
-    setActiveButtons(els.gradeBtns, 'data-grade', state.grade);
-    setActiveButtons(els.domainBtns, 'data-domain', state.domain);
+    setActiveButtons(els.examBtns, 'data-exam', state.exam);
+    setActiveButtons(els.subjectGrid.querySelectorAll('[data-subject]'), 'data-subject', state.subject);
     setActiveButtons(els.modeBtns, 'data-mode', state.mode);
 
-    const gradeShort = GRADE_META[state.grade].shortLabel;
-    const domainShort = DOMAIN_META[state.domain].shortLabel;
-    els.demoBadgeLabel.textContent = `${gradeShort} · ${domainShort}`;
+    const examShort = EXAMS[state.exam] ? EXAMS[state.exam].label : state.exam;
+    const subjShort = SUBJECT_META[state.subject] ? SUBJECT_META[state.subject].shortLabel : state.subject;
+    els.demoBadgeLabel.textContent = `${examShort} · ${subjShort}`;
 
     const promptText = buildPrompt(state);
     els.promptOutput.textContent = promptText;
@@ -230,10 +311,10 @@
     if (!FirebaseService) return;
     FirebaseService.recordUsage({
       action,
-      grade: state.grade,
-      domain: state.domain,
+      exam: state.exam,
+      subject: state.subject,
       mode: state.mode,
-      itemType: state.itemType,
+      itemFormat: state.itemFormat,
       isDemo: state.isDemoLoaded,
       hasImage: state.hasImage
     }).then(() => {
@@ -271,19 +352,16 @@
 
     let url = 'https://gemini.google.com/app';
     let label = 'Gemini';
-    let actionName = 'open_gemini';
 
     if (provider === 'chatgpt') {
       label = 'ChatGPT';
-      actionName = 'open_chatgpt';
       url = encoded.length <= 3500 ? `https://chatgpt.com/?q=${encoded}` : 'https://chatgpt.com/';
     } else if (provider === 'claude') {
       label = 'Claude';
-      actionName = 'open_claude';
       url = encoded.length <= 3500 ? `https://claude.ai/new?q=${encoded}` : 'https://claude.ai/new';
     }
 
-    trackAction(actionName);
+    trackAction('open_ai');
     window.open(url, '_blank', 'noopener,noreferrer');
 
     if (copied) {
@@ -319,11 +397,12 @@
     els.statTotalEvents.textContent = (d.totalEvents || 0).toLocaleString('th-TH');
     els.statTotalCopies.textContent = (d.totalCopies || 0).toLocaleString('th-TH');
     els.statTotalAi.textContent = (d.totalAiOpens || 0).toLocaleString('th-TH');
-    els.statGradeSplit.textContent = `${(d.grade_p6 || 0).toLocaleString('th-TH')} / ${(d.grade_m3 || 0).toLocaleString('th-TH')}`;
+    els.statTotalLive.textContent = (d.totalLiveRuns || 0).toLocaleString('th-TH');
 
     els.statsBreakdown.innerHTML = [
-      `<strong>แยกตามด้าน PISA:</strong> การอ่าน <strong>${d.domain_reading || 0}</strong> · คณิตศาสตร์ <strong>${d.domain_math || 0}</strong> · วิทยาศาสตร์ <strong>${d.domain_science || 0}</strong>`,
-      `<br><strong>แยกตามเป้าหมายการสอน:</strong> ถอดรหัสคะแนน <strong>${d.mode_decoder || 0}</strong> · คำถามนำคิด <strong>${d.mode_scaffolding || 0}</strong> · โจทย์คู่ขนาน <strong>${d.mode_parallel || 0}</strong> · ซ่อมเสริม <strong>${d.mode_remedial || 0}</strong>`
+      `<strong>แยกตามระดับสอบ:</strong> RT ป.1 <strong>${d.exam_rt_p1 || 0}</strong> · NT ป.3 <strong>${d.exam_nt_p3 || 0}</strong> · O-NET ป.6 <strong>${d.exam_onet_p6 || 0}</strong> · O-NET ม.3 <strong>${d.exam_onet_m3 || 0}</strong> · O-NET ม.6 <strong>${d.exam_onet_m6 || 0}</strong>`,
+      `<br><strong>แยกตามวิชา:</strong> ไทย <strong>${d.subj_thai || 0}</strong> · อังกฤษ <strong>${d.subj_eng || 0}</strong> · คณิต <strong>${d.subj_math || 0}</strong> · วิทย์ <strong>${d.subj_science || 0}</strong> · สังคมฯ <strong>${d.subj_soc || 0}</strong> · อ่านออกเสียง RT <strong>${d.subj_rt_oral || 0}</strong> · อ่านรู้เรื่อง RT <strong>${d.subj_rt_comp || 0}</strong>`,
+      `<br><strong>แยกตามโหมดการสอน:</strong> ถอดรหัสคะแนน <strong>${d.mode_decoder || 0}</strong> · คำถามนำคิด <strong>${d.mode_scaffolding || 0}</strong> · โจทย์คู่ขนาน <strong>${d.mode_parallel || 0}</strong> · ซ่อมเสริม <strong>${d.mode_remedial || 0}</strong>`
     ].join('');
   }
 
@@ -332,14 +411,15 @@
     try {
       const logs = await FirebaseService.fetchMyRecentLogs();
       if (!logs.length) {
-        els.myHistoryContent.innerHTML = '<p class="showcase-empty">ยังไม่มีประวัติการใช้งานในบัญชีนี้ ลองกดคัดลอกหรือเปิด AI ดูได้เลยครับ</p>';
+        els.myHistoryContent.innerHTML =
+          '<p class="showcase-empty">ยังไม่มีประวัติการใช้งานในบัญชีนี้ ลองกดคัดลอกหรือเปิด AI ดูได้เลยครับ</p>';
         return;
       }
 
       const itemsHtml = logs
         .map((row) => {
-          const gradeLabel = GRADE_META[row.grade] ? GRADE_META[row.grade].shortLabel : row.grade;
-          const domainLabel = DOMAIN_META[row.domain] ? DOMAIN_META[row.domain].shortLabel : row.domain;
+          const examLabel = EXAMS[row.exam] ? EXAMS[row.exam].label : row.exam || '-';
+          const subjLabel = SUBJECT_META[row.subject] ? SUBJECT_META[row.subject].shortLabel : row.subject || '-';
           const modeLabel = MODE_LABELS[row.mode] || row.mode;
           const actionLabel = ACTION_LABELS[row.action] || row.action;
           const timeLabel =
@@ -351,7 +431,7 @@
                   minute: '2-digit'
                 })
               : 'เมื่อสักครู่';
-          return `<li class="history-item"><span><strong>${escapeHtml(actionLabel)}</strong> · ${escapeHtml(gradeLabel)} ${escapeHtml(domainLabel)} (${escapeHtml(modeLabel)})</span><span>${escapeHtml(timeLabel)}</span></li>`;
+          return `<li class="history-item"><span><strong>${escapeHtml(actionLabel)}</strong> · ${escapeHtml(examLabel)} ${escapeHtml(subjLabel)} (${escapeHtml(modeLabel)})</span><span>${escapeHtml(timeLabel)}</span></li>`;
         })
         .join('');
 
@@ -432,7 +512,7 @@
         throw new Error('ไม่ได้รับข้อความตอบกลับจากโมเดล');
       }
 
-      trackAction('live_run');
+      trackAction('run_live_ai');
       els.liveStatus.textContent = `วิเคราะห์เสร็จสิ้น (${model})`;
       els.liveOutput.innerHTML = renderSafeMarkdown(replyText);
       els.liveOutput.classList.remove('hidden');
@@ -476,23 +556,19 @@
       els.howtoBanner.classList.add('hidden');
     });
 
-    els.gradeBtns.forEach((btn) => {
+    els.examBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.grade = btn.getAttribute('data-grade');
-        if (state.isDemoLoaded && !state.isCustomText) {
-          loadMatchingDemo();
-        } else {
-          renderAll();
+        const nextExam = btn.getAttribute('data-exam');
+        if (!nextExam || !EXAMS[nextExam]) return;
+        state.exam = nextExam;
+        if (!EXAMS[nextExam].subjects.includes(state.subject)) {
+          state.subject = EXAMS[nextExam].subjects[0];
         }
-      });
-    });
-
-    els.domainBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.domain = btn.getAttribute('data-domain');
+        renderSubjectsForExam();
         if (state.isDemoLoaded && !state.isCustomText) {
           loadMatchingDemo();
         } else {
+          syncBlueprintPicker(true);
           renderAll();
         }
       });
@@ -505,8 +581,24 @@
       });
     });
 
-    els.selectItemType.addEventListener('change', (e) => {
-      state.itemType = e.target.value;
+    els.selectItemFormat.addEventListener('change', (e) => {
+      state.itemFormat = e.target.value;
+      renderAll();
+    });
+
+    els.selectBlueprintStrand.addEventListener('change', (e) => {
+      const strandId = e.target.value;
+      const bp = BLUEPRINTS[getBlueprintKey()];
+      if (!bp || !strandId) return;
+      const strand = bp.strands.find((s) => s.id === strandId);
+      if (!strand) return;
+
+      state.blueprint = strand.text;
+      els.inputBlueprint.value = strand.text;
+      if (strand.format) {
+        state.itemFormat = strand.format;
+        els.selectItemFormat.value = strand.format;
+      }
       renderAll();
     });
 
@@ -521,6 +613,7 @@
       els.inputBlueprint.value = '';
       els.inputQuestion.value = '';
       els.checkHasImage.checked = false;
+      els.selectBlueprintStrand.value = '';
       els.demoNotice.classList.add('hidden');
       renderAll();
     });
@@ -529,6 +622,7 @@
       state.blueprint = e.target.value;
       state.isCustomText = true;
       state.isDemoLoaded = false;
+      els.selectBlueprintStrand.value = '';
       els.demoNotice.classList.add('hidden');
       renderAll();
     });
