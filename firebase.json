@@ -15,6 +15,11 @@
       ".firebase/**",
       "**/.*",
       "test blueprint/**",
+      "Videos/**",
+      "*.mp4",
+      "*.mov",
+      "*.mkv",
+      "*.pdf",
       "*.gs",
       "*.md",
       "desktop.ini"
