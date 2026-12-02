@@ -571,7 +571,48 @@
     }
   };
 
+  const APP_VERSION = 'v2.6.0 · Blueprint 2569';
+
+  const FORMAT_LABELS = {
+    auto: 'ให้ AI วิเคราะห์รูปแบบข้อสอบอัตโนมัติ',
+    mc: 'ปรนัย 4 ตัวเลือก 1 คำตอบ',
+    mc_5_1: 'ปรนัย 5 ตัวเลือก 1 คำตอบ',
+    mc_5_2: 'ปรนัย 5 ตัวเลือก 2 คำตอบ',
+    complex_mc: 'เลือกตอบเชิงซ้อน (ถูก/ผิด หรือ ใช่/ไม่ใช่ หลายข้อย่อย)',
+    matching: 'จับคู่ / เลือกตอบจากแต่ละหมวดสัมพันธ์กัน',
+    ordering: 'เรียงลำดับขั้นตอน / ข้อความ',
+    gridin: 'ระบายตัวเลขที่เป็นคำตอบ / เติมคำตอบสั้น',
+    constructed: 'อัตนัยเขียนตอบ / เล่าเรื่องจากภาพ / ตอบอิสระ / แสดงวิธีทำ',
+    performance: 'ภาคปฏิบัติอ่านออกเสียง (RT ป.1)'
+  };
+
+  /**
+   * Exact item formats present in each official 2569 Test Blueprint PDF.
+   */
+  const ALLOWED_FORMATS = {
+    'rt_p1:rt_oral': ['performance'],
+    'rt_p1:rt_comp': ['mc', 'matching', 'constructed'],
+    'nt_p3:thai': ['mc', 'constructed'],
+    'nt_p3:math': ['mc', 'gridin', 'constructed'],
+    'onet_p6:thai': ['mc', 'ordering', 'constructed'],
+    'onet_p6:eng': ['mc'],
+    'onet_p6:math': ['mc', 'gridin'],
+    'onet_p6:science': ['mc', 'complex_mc'],
+    'onet_m3:thai': ['mc', 'mc_5_2', 'matching', 'constructed'],
+    'onet_m3:eng': ['mc', 'ordering'],
+    'onet_m3:math': ['mc', 'gridin', 'complex_mc'],
+    'onet_m3:science': ['mc', 'ordering', 'complex_mc'],
+    'onet_m6:thai': ['mc_5_1', 'matching', 'ordering'],
+    'onet_m6:soc': ['mc_5_1', 'mc_5_2', 'complex_mc'],
+    'onet_m6:eng': ['mc_5_1', 'ordering'],
+    'onet_m6:math': ['mc_5_1', 'gridin', 'complex_mc'],
+    'onet_m6:science': ['mc_5_1', 'matching', 'complex_mc']
+  };
+
   global.PISACoach = global.PISACoach || {};
+  global.PISACoach.APP_VERSION = APP_VERSION;
+  global.PISACoach.FORMAT_LABELS = FORMAT_LABELS;
+  global.PISACoach.ALLOWED_FORMATS = ALLOWED_FORMATS;
   global.PISACoach.EXAMS = EXAMS;
   global.PISACoach.SUBJECT_META = SUBJECT_META;
   global.PISACoach.BLUEPRINTS = BLUEPRINTS;

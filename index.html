@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=2569v5" />
+  <link rel="stylesheet" href="style.css?v=2569v6" />
 </head>
 <body>
   <header class="app-header">
@@ -132,18 +132,9 @@
         </div>
 
         <div class="form-group">
-          <label for="select-item-format" class="field-label">4. รูปแบบข้อสอบ (เชื่อมเกณฑ์คะแนน)</label>
+          <label for="select-item-format" class="field-label">4. รูปแบบข้อสอบ (เชื่อมเกณฑ์คะแนน) <span class="label-hint">(คัดกรองตามระดับสอบและวิชา)</span></label>
           <select id="select-item-format" class="select-input">
             <option value="auto">ให้ AI วิเคราะห์รูปแบบข้อสอบอัตโนมัติ</option>
-            <option value="mc">ปรนัย 4 ตัวเลือก 1 คำตอบ</option>
-            <option value="mc_5_1">ปรนัย 5 ตัวเลือก 1 คำตอบ (O-NET ม.6)</option>
-            <option value="mc_5_2">ปรนัย 5 ตัวเลือก 2 คำตอบ</option>
-            <option value="complex_mc">เลือกตอบเชิงซ้อน (ถูก/ผิด หรือ ใช่/ไม่ใช่ หลายข้อย่อย)</option>
-            <option value="matching">จับคู่ / เลือกตอบจากแต่ละหมวดสัมพันธ์กัน</option>
-            <option value="ordering">เรียงลำดับขั้นตอน / ข้อความ</option>
-            <option value="gridin">ระบายตัวเลขที่เป็นคำตอบ / เติมคำตอบสั้น (คณิตศาสตร์ / NT)</option>
-            <option value="constructed">อัตนัยเขียนตอบ / เล่าเรื่องจากภาพ / ตอบอิสระ / แสดงวิธีทำ</option>
-            <option value="performance">ภาคปฏิบัติอ่านออกเสียง (RT ป.1)</option>
           </select>
         </div>
 
@@ -680,17 +671,20 @@
   <footer class="app-footer">
     <div class="container footer-inner">
       <span>PISA &amp; Blueprint Coach AI · ครอบคลุม RT ป.1, NT ป.3 และ O-NET ป.6 / ม.3 / ม.6 (Test Blueprint 2569)</span>
-      <span>ทำงานแบบ Static Web App 100% · ศธจ.นครราชสีมา</span>
+      <span class="footer-meta-right">
+        <span>ศธจ.นครราชสีมา</span>
+        <span id="app-version-badge" class="version-badge">v2.6.0 · Blueprint 2569</span>
+      </span>
     </div>
   </footer>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
-  <script src="blueprint-data.js?v=2569v5" defer></script>
-  <script src="demo-data.js?v=2569v5" defer></script>
-  <script src="prompt-engine.js?v=2569v5" defer></script>
-  <script src="firebase-service.js?v=2569v5" defer></script>
-  <script src="app.js?v=2569v5" defer></script>
+  <script src="blueprint-data.js?v=2569v6" defer></script>
+  <script src="demo-data.js?v=2569v6" defer></script>
+  <script src="prompt-engine.js?v=2569v6" defer></script>
+  <script src="firebase-service.js?v=2569v6" defer></script>
+  <script src="app.js?v=2569v6" defer></script>
 </body>
 </html>

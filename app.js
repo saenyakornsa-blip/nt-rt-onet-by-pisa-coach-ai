@@ -2,6 +2,9 @@
   'use strict';
 
   const {
+    APP_VERSION,
+    FORMAT_LABELS,
+    ALLOWED_FORMATS,
     EXAMS,
     SUBJECT_META,
     BLUEPRINTS,
@@ -200,7 +203,8 @@
     adminModalStatus: document.getElementById('admin-modal-status'),
     btnAdminDeleteMember: document.getElementById('btn-admin-delete-member'),
     btnAdminCancelModal: document.getElementById('btn-admin-cancel-modal'),
-    btnAdminSaveMember: document.getElementById('btn-admin-save-member')
+    btnAdminSaveMember: document.getElementById('btn-admin-save-member'),
+    appVersionBadge: document.getElementById('app-version-badge')
   };
 
   function escapeHtml(str) {
@@ -326,7 +330,9 @@
         if (state.isDemoLoaded && !state.isCustomText) {
           loadMatchingDemo();
         } else {
+          syncItemFormatSelector();
           syncBlueprintPicker(true);
+          syncItemFormatSelector();
           syncPedagogySelector();
           renderAll();
         }
@@ -367,6 +373,23 @@
     } else {
       els.selectBlueprintStrand.value = '';
     }
+  }
+
+  function syncItemFormatSelector() {
+    if (!els.selectItemFormat || !ALLOWED_FORMATS || !FORMAT_LABELS) return;
+    const key = getBlueprintKey();
+    const bp = BLUEPRINTS[key];
+    const allowed = ALLOWED_FORMATS[key] || ['mc'];
+    const options = ['auto', ...allowed];
+
+    els.selectItemFormat.innerHTML = options
+      .map((fmt) => `<option value="${escapeHtml(fmt)}">${escapeHtml(FORMAT_LABELS[fmt] || fmt)}</option>`)
+      .join('');
+
+    if (!options.includes(state.itemFormat)) {
+      state.itemFormat = (bp && bp.defaultFormat && options.includes(bp.defaultFormat)) ? bp.defaultFormat : allowed[0];
+    }
+    els.selectItemFormat.value = state.itemFormat;
   }
 
   function syncPedagogySelector() {
@@ -441,7 +464,7 @@
     els.inputBlueprint.value = state.blueprint;
     els.inputQuestion.value = state.question;
     els.checkHasImage.checked = state.hasImage;
-    els.selectItemFormat.value = state.itemFormat;
+    syncItemFormatSelector();
     els.demoNotice.classList.remove('hidden');
 
     syncBlueprintPicker(false);
@@ -1361,7 +1384,9 @@
         if (state.isDemoLoaded && !state.isCustomText) {
           loadMatchingDemo();
         } else {
+          syncItemFormatSelector();
           syncBlueprintPicker(true);
+          syncItemFormatSelector();
           syncPedagogySelector();
           renderAll();
         }
@@ -1405,7 +1430,7 @@
       els.inputBlueprint.value = strand.text;
       if (strand.format) {
         state.itemFormat = strand.format;
-        els.selectItemFormat.value = strand.format;
+        syncItemFormatSelector();
       }
       syncPedagogySelector();
       renderAll();
@@ -1484,6 +1509,10 @@
     if (savedKey) {
       els.inputApiKey.value = savedKey;
     }
+  }
+
+  if (els.appVersionBadge && APP_VERSION) {
+    els.appVersionBadge.textContent = APP_VERSION;
   }
 
   bindEvents();
