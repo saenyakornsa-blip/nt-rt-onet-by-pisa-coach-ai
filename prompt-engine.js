@@ -57,114 +57,243 @@
   };
 
   const PEDAGOGY_STRATEGIES = {
+    // --- RT ป.1 ---
     echo_syllable: {
       id: 'echo_syllable',
-      label: '🗣️ Echo Reading & แจกลูกสะกดเป็นกลุ่มคำ (RT อ่านออกเสียง)',
-      shortLabel: 'Echo Reading & แจกลูกคำ',
+      label: '🗣️ Echo Reading & อ่านแบ่งวรรคเป็นกลุ่มคำ',
+      shortLabel: 'Echo Reading & แบ่งกลุ่มคำ',
       compassNote:
-        'ฝึกกวาดสายตาเป็นกลุ่มคำ 2–3 คำควบคู่การอ่านนำ–อ่านตาม (Echo Reading) และดักจุดควบกล้ำ/อักษรนำ ลดอาการอ่านสะกดทีละคำจนเสียจังหวะ',
+        'ฝึกกวาดสายตาเป็นกลุ่มคำ 2–3 คำควบคู่การอ่านนำ–อ่านตาม (Echo Reading) เพื่อให้เด็ก ป.1 อ่านคล่องต่อเนื่อง ไม่สะกดทีละคำจนถูกหักคะแนนวรรคตอน',
       promptGuidance:
-        'ใช้เทคนิค Echo Reading (ครูอ่านนำจังหวะธรรมชาติ 1 ส่วน–เด็กชี้ตามและอ่านตาม) ร่วมกับการแยกคำยาก (ควบกล้ำ อักษรนำ ตัวสะกดไม่ตรงมาตรา) มาฝึกปากเปล่า 5 คำก่อนอ่านข้อความจริง'
+        'ใช้เทคนิค Echo Reading (ครูอ่านนำจังหวะธรรมชาติ 1 ส่วน–เด็กชี้ตามและอ่านตาม) ฝึกกวาดสายตาเป็นกลุ่มคำ 2–3 คำเพื่อความคล่องแคล่วตามเกณฑ์ 10 ส่วนของ RT ป.1'
+    },
+    phonics_pair: {
+      id: 'phonics_pair',
+      label: '🔤 แยกคำยาก (ควบกล้ำ/อักษรนำ/ตัวสะกด) & ซ้อมจับคู่',
+      shortLabel: 'แยกคำยาก & ซ้อมจับคู่',
+      compassNote:
+        'ดึงคำที่เด็ก ป.1 อ่านพลาดซ้ำ ๆ (ควบกล้ำ ร/ล/ว, อักษรนำ, ตัวสะกดไม่ตรงมาตรา, ผันวรรณยุกต์) มาฝึกแจกลูกปากเปล่า 5 คำก่อนลงอ่านข้อความจริง',
+      promptGuidance:
+        'ใช้เทคนิคแจกลูกสะกดเฉพาะจุดเสี่ยง (คำควบกล้ำ อักษรนำ ตัวสะกดไม่ตรงมาตรา และการผันวรรณยุกต์) ด้วยบัตรคำสั้น ๆ 5 คำก่อนให้จับคู่ผลัดกันอ่านจริง'
     },
     picture_frame: {
       id: 'picture_frame',
-      label: '🖼️ ภาพสู่กรอบประโยค ใคร–ทำอะไร (RT อ่านรู้เรื่อง)',
+      label: '🖼️ ภาพสู่กรอบประโยค [ใคร + ทำอะไร + ที่ไหน]',
       shortLabel: 'กรอบประโยคจากภาพ',
       compassNote:
-        'พาเด็กสกัดองค์ประกอบจากภาพ/ประโยคเป็น [ใคร] + [ทำอะไร] + [ที่ไหน] ก่อนลงมือตอบหรือเขียน ป้องกันเด็ก ป.1 เขียนแค่คำนามเดี่ยวแล้วเสียคะแนน',
+        'พาเด็กสกัดภาพเป็น 3 ช่องง่าย ๆ (ใคร + ทำอะไร + ที่ไหน/อย่างไร) แล้วพูดให้เป็นประโยคก่อนเขียน ป้องกันเด็ก ป.1 เขียนแค่คำนาม 1 คำแล้วได้เพียง 1 คะแนน',
       promptGuidance:
-        'ใช้เทคนิค Picture-to-Sentence Frame ชวนเด็กพูดสกัดองค์ประกอบ [ใคร + ทำอะไร + อย่างไร] จากภาพหรือประโยคด้วยคลังคำพื้นฐาน ป.1 ก่อนเชื่อมสู่การเลือกคำตอบหรือเขียนประโยค'
+        'ใช้เทคนิค Picture-to-Sentence Frame พาเด็กพูดสกัดภาพเป็น [ใคร + ทำอะไร + ที่ไหน/อย่างไร] ด้วยคำพื้นฐาน ป.1 ก่อนเชื่อมสู่การเขียนประโยคสมบูรณ์ 2 คะแนน'
     },
+    story_cue: {
+      id: 'story_cue',
+      label: '📖 จับคำสำคัญในประโยค/นิทาน & คาดคะเนเหตุการณ์',
+      shortLabel: 'จับคำสำคัญ & คาดคะเนเรื่อง',
+      compassNote:
+        'ฝึกชี้คำสำคัญ (ตัวละคร–การกระทำ–ผลที่ตามมา) ในประโยคหรือนิทานสั้น ป.1 เพื่อตอบคำถามเลือกตอบและจับคู่ความหมายโดยไม่เดาจากภาพเพียงอย่างเดียว',
+      promptGuidance:
+        'ใช้เทคนิคชี้คำสำคัญ (Keyword Pointing) ชวนเด็ก ป.1 หาตัวละคร เหตุการณ์ และผลลัพธ์ในประโยค/นิทานสั้น เพื่อจับคู่คำหรือเลือกคำตอบที่ตรงความหมายจริง'
+    },
+
+    // --- ภาษาไทย ---
     think_aloud: {
       id: 'think_aloud',
       label: '💭 คิดออกเสียง & ขีดหลักฐานตัดตัวลวง (Think-Aloud)',
-      shortLabel: 'Think-Aloud + หลักฐาน',
+      shortLabel: 'Think-Aloud + ขีดหลักฐาน',
       compassNote:
-        'ครูสาธิต "เสียงความคิดในหัว" ให้เด็กเห็นวิธีขีดเส้นใต้หลักฐานในบทอ่าน เทียบเงื่อนไข และจับผิดคำสุดโต่ง/คำหลอกเกินตัวบท แทนการเดาจากความรู้สึก',
+        'ครูสาธิต "เสียงความคิดในหัว" ให้เห็นวิธีขีดเส้นใต้หลักฐานจริงในบทอ่าน เทียบข้อเท็จจริง–ข้อคิดเห็น และตัดตัวเลือกสุดโต่งหรือตีความเกินตัวบท',
       promptGuidance:
-        'ใช้เทคนิค Think-Aloud Modeling คู่กับการขีดเส้นใต้หลักฐาน (Evidence Highlight) สาธิตวิธีคิดเทียบทีละตัวเลือกเพื่อจับผิดตัวลวงแบบสุดโต่ง สลับเหตุผล หรือขยายความเกินบทความ'
+        'ใช้เทคนิค Think-Aloud Modeling คู่กับการขีดเส้นใต้หลักฐาน (Evidence Highlight) สาธิตวิธีคิดเทียบทีละตัวเลือกเพื่อจับผิดคำสุดโต่ง สลับเหตุผล หรือขยายความเกินบทความ'
     },
-    discourse_map: {
-      id: 'discourse_map',
-      label: '🔗 แกะคำเชื่อม & โยงคำอ้างอิง (Cohesion Mapping)',
-      shortLabel: 'Cohesion Mapping',
+    thai_writing_frame: {
+      id: 'thai_writing_frame',
+      label: '✍️ โครงร่างการเขียน (5W1H / ย่อความ / โต้แย้งมีเหตุผล)',
+      shortLabel: 'โครงร่างการเขียน 3 ส่วน',
       compassNote:
-        'สอนวงกลมคำเชื่อมลำดับ (First/Next/Finally, ดังนั้น/อย่างไรก็ตาม) และลากเส้นคำสรรพนามอ้างอิงย้อนกลับ ใช้ได้ผลดีมากกับข้อสอบเรียงลำดับ ย่อความ และเขียนโต้แย้ง',
+        'วางบล็อกโครงสร้างก่อนลงมือเขียนจริง (หัวเรื่อง–ใจความหลัก 5W1H–สรุป หรือ จุดยืน–เหตุผล 2 ข้อ–ตอบข้อกังวล) ช่วยเก็บคะแนนอัตนัย 7–30 คะแนนได้ครบมิติ',
       promptGuidance:
-        'ใช้เทคนิค Cohesion & Reference Mapping พานักเรียนจับคำเชื่อม (Discourse Markers) โยงคำอ้างอิงย้อนกลับ และวางโครงร่างความคิด 3 ส่วน (จุดยืน–หลักฐาน–สรุป)'
+        'ใช้เทคนิค Writing Frame แยกโครงสร้างคำตอบเป็นส่วนชัดเจน (เช่น ส่วนหัวย่อความ + ใครทำอะไรผลอย่างไร หรือ จุดยืน + เหตุผลจากบทความ + หักล้างข้อโต้แย้ง) เพื่อให้เก็บคะแนน Rubric ได้ครบทุกช่อง'
     },
+    thai_structure_clue: {
+      id: 'thai_structure_clue',
+      label: '🔗 แกะคำเชื่อม–ลำดับเหตุการณ์ & หลักการใช้ภาษา',
+      shortLabel: 'แกะคำเชื่อม & หลักภาษา',
+      compassNote:
+        'จับคำเชื่อมสันธาน–ลำดับเหตุการณ์ในข้อสอบเรียงลำดับ และแยกองค์ประกอบคำ/ประโยค/ระดับภาษา/ฉันทลักษณ์แบบเทียบคู่เพื่อตัดตัวลวงในหลักภาษาไทย',
+      promptGuidance:
+        'ใช้เทคนิควิเคราะห์โครงสร้างภาษาไทย (จับคำเชื่อมเรียงลำดับประโยค เทียบชนิดคำ/ระดับภาษา/ประโยคสามัญ-รวม-ซ้อน) ด้วยการเปรียบเทียบคู่ขนานให้เห็นจุดต่างชัดเจน'
+    },
+
+    // --- ภาษาอังกฤษ ---
+    eng_context_clues: {
+      id: 'eng_context_clues',
+      label: '🔎 Skimming / Scanning & เดาคำศัพท์จากบริบท (Context Clues)',
+      shortLabel: 'Scanning & Context Clues',
+      compassNote:
+        'สอนหาคำตอบจากป้าย ตาราง บทสนทนา และบทความภาษาอังกฤษโดยไม่ต้องแปลทุกคำ ใช้เทคนิคจับคำถาม WH-Questions + ขีดเส้นคีย์เวิร์ด + เดาคำจากประโยครอบข้าง',
+      promptGuidance:
+        'ใช้เทคนิค Scanning คู่กับ Context Clues พาผู้เรียนจับ WH-Questions และคีย์เวิร์ดในตาราง/บทอ่าน/บทสนทนาเพื่อเชื่อมโยงคำตอบโดยไม่ต้องแปลทุกคำ'
+    },
+    eng_discourse_chain: {
+      id: 'eng_discourse_chain',
+      label: '🔗 แกะคำเชื่อมลำดับ (First/However/Therefore) & Pronoun Chain',
+      shortLabel: 'Discourse & Pronoun Chain',
+      compassNote:
+        'ล็อกประโยคเปิด (Topic Sentence) และประโยคปิด (Finally/Therefore) ก่อน จากนั้นลากเส้นโยงสรรพนามอ้างอิง (They, This, These) เพื่อทำข้อสอบเรียงลำดับให้แม่นยำ 100%',
+      promptGuidance:
+        'ใช้เทคนิค Discourse Marker & Pronoun Reference Mapping วงกลมคำเชื่อม (First, Next, However, Therefore) และโยงสรรพนามอ้างอิง (it, they, these) เพื่อจัดลำดับขั้นตอนหรือย่อหน้าอย่างเป็นระบบ'
+    },
+
+    // --- คณิตศาสตร์ ---
     bar_model_cpa: {
       id: 'bar_model_cpa',
       label: '🧱 วาดแท่ง Bar Model & CPA (รูปธรรม → ภาพ → สัญลักษณ์)',
       shortLabel: 'Bar Model & CPA',
       compassNote:
-        'แปลงโจทย์ข้อความยาวให้เป็นแผนภาพแท่ง (Bar Model) ก่อนตั้งสมการหรือคิดร้อยละ ลดปัญหาเด็กอ่านคำว่า "มากกว่า/น้อยกว่า/ลดเพิ่ม" แล้วคำนวณผิดตั้งแต่ขั้นแรก',
+        'แปลงโจทย์ปัญหาข้อความยาวให้เป็นแผนภาพแท่ง (Bar Model) ก่อนตั้งสมการหรือคิดร้อยละ/เศษส่วน ลดปัญหาอ่านคำว่า "มากกว่า/น้อยกว่า/ลดเพิ่ม" แล้วคิดสลับข้าง',
       promptGuidance:
-        'ใช้หลัก CPA (Concrete → Pictorial → Abstract) พาผู้เรียนวาดแผนภาพแท่ง Bar Model หรือแผนภาพความสัมพันธ์จากเงื่อนไขในโจทย์ให้เห็นสัดส่วนชัดก่อนแปลงเป็นประโยคสัญลักษณ์และคำนวณ'
+        'ใช้หลัก CPA (Concrete → Pictorial → Abstract) พาผู้เรียนวาดแผนภาพแท่ง Bar Model หรือแผนภาพความสัมพันธ์ของปริมาณในโจทย์ให้เห็นสัดส่วนชัดก่อนแปลงเป็นประโยคสัญลักษณ์'
     },
     polya_error: {
       id: 'polya_error',
       label: '🧭 Polya 4 ขั้น + ดักจุดพลาด (Error Analysis)',
       shortLabel: 'Polya + Error Analysis',
       compassNote:
-        'เดินตาม 4 ขั้น (เข้าใจเงื่อนไข–วางแผน–คำนวณ–ตรวจย้อนกลับ) พร้อมตั้งโจทย์จำลองจุดพลาดที่เจอบ่อย (หน่วยวัด, กรณีขัดเงื่อนไข, การฝนระบายตัวเลข)',
+        'เดินตาม 4 ขั้น (เข้าใจเงื่อนไข–วางแผน–คำนวณ–ตรวจย้อนกลับ) ผสานการชี้กับดักที่เด็กพลาดบ่อย เช่น ลืมแปลงหน่วย สลับกรณี หรือฝนหลักตัวเลขเยื้องช่อง',
       promptGuidance:
-        'ใช้กระบวนการ Polya 4 ขั้น ร่วมกับ Error Analysis เน้นจุดตรวจเช็กเงื่อนไขจำกัด การแปลงหน่วย และวิธีตรวจคำตอบย้อนกลับกับเงื่อนไขโจทย์ก่อนตัดสินใจตอบ'
+        'ใช้กระบวนการ Polya 4 ขั้น ร่วมกับ Error Analysis เน้นจุดตรวจเช็กเงื่อนไขจำกัด ลำดับการดำเนินการ การแปลงหน่วย และการตรวจคำตอบย้อนกลับก่อนระบายตัวเลข'
     },
+    math_data_visual: {
+      id: 'math_data_visual',
+      label: '📊 ถอดรหัสตาราง–กราฟ–สถิติ & เช็กเงื่อนไขเชิงซ้อน',
+      shortLabel: 'ถอดรหัสกราฟ/สถิติ & เชิงซ้อน',
+      compassNote:
+        'ฝึกอ่านสเกลแกนกราฟ แผนภูมิ และสรุปข้อมูลตัวเลขลงตารางย่อย 2 แถวก่อนเช็กข้อความเชิงซ้อน (ใช่/ไม่ใช่) ทีละข้อ ลดการสับสนทิศทางการเปรียบเทียบ',
+      promptGuidance:
+        'ใช้เทคนิค Data & Condition Table สกัดตัวเลขจากกราฟ/แผนภูมิ/ระบบสมการลงตารางเปรียบเทียบสั้น ๆ แล้วตรวจเงื่อนไขทีละข้อย่อย (ใช่/ไม่ใช่) อย่างเป็นระบบ'
+    },
+
+    // --- วิทยาศาสตร์ ---
     cer_claim: {
       id: 'cer_claim',
-      label: '🔬 CER ข้ออ้าง–หลักฐาน–เหตุผล (วิทยาศาสตร์/เชิงซ้อน)',
+      label: '🔬 CER ข้ออ้าง–หลักฐาน–เหตุผลวิทยาศาสตร์ (เชิงซ้อน/สรุปผล)',
       shortLabel: 'CER (Claim-Evidence-Reasoning)',
       compassNote:
-        'ฝึกตัดสินความถูก–ผิดในข้อสอบเชิงซ้อนหรือบทความวิทย์ด้วยการแยก 3 ช่อง: ข้อสรุป (C) + หลักฐานในโจทย์/ตาราง (E) + กฎวิทยาศาสตร์ที่เชื่อมโยง (R)',
+        'ตัดสินความถูก–ผิดในข้อสอบเลือกตอบเชิงซ้อนหรือสถานการณ์วิทย์ด้วย 3 ช่อง: ข้อสรุป (C) + หลักฐานในโจทย์/ตาราง (E) + หลักการวิทยาศาสตร์ที่รองรับ (R)',
       promptGuidance:
-        'ใช้กรอบ CER (Claim ข้อสรุป – Evidence หลักฐานตรงจากโจทย์/กราฟ/ตาราง – Reasoning หลักการวิทยาศาสตร์อธิบายเชื่อมโยง) ในการพิสูจน์ความถูกต้องทีละข้อย่อยอย่างเป็นระบบ'
+        'ใช้กรอบ CER (Claim ข้อสรุป – Evidence หลักฐานตรงจากโจทย์/ตาราง/กราฟ – Reasoning หลักการวิทยาศาสตร์ที่เชื่อมโยง) ในการพิสูจน์ความถูกต้องทีละข้อย่อย'
     },
     poe_variables: {
       id: 'poe_variables',
-      label: '⚗️ POE ทำนาย–สังเกต–อธิบาย & แผนผังตัวแปร',
+      label: '⚗️ POE ทำนาย–สังเกต–อธิบาย & แผนผังตัวแปรการทดลอง',
       shortLabel: 'POE + ตัวแปรการทดลอง',
       compassNote:
-        'ให้เด็ก "ทายผลก่อน" เพื่อดึงความเข้าใจเดิมออกมา จากนั้นเทียบตัวแปรต้น–ตาม–ควบคุมจากตาราง/การทดลอง เพื่อหักล้างความเข้าใจคลาดเคลื่อนให้เห็นจริง',
+        'ชวนเด็ก "ทายผลก่อน" เพื่อดึงความเข้าใจเดิมออกมา แล้วเทียบกับตัวแปรต้น–ตาม–ควบคุมหรือข้อมูลจริง เพื่อหักล้างความเข้าใจคลาดเคลื่อนให้เห็นชัด',
       promptGuidance:
-        'ใช้เทคนิค POE (Predict ทำนายผลก่อน – Observe สังเกตข้อมูล/ตัวแปรต้น-ตาม-ควบคุมในสถานการณ์ – Explain อธิบายสาเหตุด้วยหลักวิทยาศาสตร์) เพื่อรื้อถอนความเข้าใจคลาดเคลื่อน'
+        'ใช้เทคนิค POE (Predict ทำนายผลก่อน – Observe สังเกตข้อมูล/ตัวแปรต้น-ตาม-ควบคุม – Explain อธิบายสาเหตุด้วยหลักวิทยาศาสตร์) เพื่อแก้ความเข้าใจคลาดเคลื่อนอย่างยั่งยืน'
     },
+    sci_model_diagram: {
+      id: 'sci_model_diagram',
+      label: '🗺️ ถอดรหัสแผนภาพ–กระบวนการ & ตรวจระบบหน่วยคำนวณ',
+      shortLabel: 'แผนภาพกระบวนการ & หน่วยวิทย์',
+      compassNote:
+        'เชื่อมแผนภาพโครงสร้าง (ระบบร่างกาย/แผ่นธรณี/วงจรไฟฟ้า/สายใยอาหาร) เป็นแผนผังลูกศรเหตุ–ผล และเทียบระบบหน่วยคำนวณ (เช่น นาที→วินาที, cal→J) ก่อนตอบ',
+      promptGuidance:
+        'ใช้เทคนิค Visual Process & Unit Mapping แปลงปรากฏการณ์เป็นแผนผังลูกศรเหตุ–ผล (หรือการ์ดเทียบหน่วยคำนวณทางวิทยาศาสตร์) เพื่อป้องกันการจำสลับอวัยวะ/กระบวนการ/หน่วยวัด'
+    },
+
+    // --- สังคมศึกษาฯ ---
     cause_effect_dilemma: {
       id: 'cause_effect_dilemma',
-      label: '⚖️ ตารางเหตุ–ผล & จุดตัดเงื่อนไข (สังคมศึกษาฯ/วิเคราะห์)',
+      label: '⚖️ ตารางเหตุ–ผล & ทิศทางเครื่องมือ (Cause–Effect Matrix)',
       shortLabel: 'Cause-Effect Matrix',
       compassNote:
-        'แยกสถานการณ์จริงเป็นตาราง 2×2 (ผู้กระทำ/เครื่องมือ vs ทิศทางผลลัพธ์) เพื่อให้วิเคราะห์ปัญหาใหม่ได้จากตรรกะ ไม่ใช่ท่องจำนิยาม',
+        'แยกสถานการณ์เศรษฐกิจ/กฎหมาย/ภูมิศาสตร์เป็นตาราง 2×2 (ผู้กระทำ/เครื่องมือ vs ทิศทางผลลัพธ์ เช่น เงินเฟ้อ–เหยียบเบรก vs เงินฝืด–เหยียบคันเร่ง) โดยไม่ต้องท่องจำลอย ๆ',
       promptGuidance:
-        'ใช้เทคนิค Cause–Effect Decision Matrix แยกแยะบริบทปัญหา ผู้กระทำ/หน่วยงาน กลไกหรือหลักการที่เกี่ยวข้อง และผลลัพธ์เชิงเปรียบเทียบในสถานการณ์จริง'
+        'ใช้เทคนิค Cause–Effect Decision Matrix แยกผู้กระทำ กลไก/เครื่องมือ และทิศทางผลลัพธ์เป็นตาราง 2×2 เพื่อให้วิเคราะห์สถานการณ์ใหม่ที่ไม่เคยเจอได้จากตรรกะ'
+    },
+    soc_case_compare: {
+      id: 'soc_case_compare',
+      label: '🏛️ วิเคราะห์กรณีศึกษาเทียบหลักธรรม–กฎหมาย–บริบทโลก',
+      shortLabel: 'วิเคราะห์กรณีศึกษาเทียบหลักการ',
+      compassNote:
+        'ดึงสถานการณ์จริงในข่าวหรือชีวิตประจำวันมาเทียบขอบเขตของหลักธรรม กฎหมายแพ่ง–อาญา และความสัมพันธ์ระหว่างประเทศ เพื่อคัดคำตอบที่ตรงเกณฑ์ที่สุดในข้อสอบ 5 ตัวเลือก',
+      promptGuidance:
+        'ใช้เทคนิค Case-to-Principle Mapping จับคู่ข้อเท็จจริงในสถานการณ์กับขอบเขตหลักธรรม/กฎหมาย/บริบทประวัติศาสตร์-ภูมิศาสตร์ เพื่อแยกความต่างของตัวเลือกคู่ขนานในข้อสอบ 5 ตัวเลือก'
     }
   };
 
-  function getRecommendedStrategyId(exam, subject, itemFormat) {
-    if (exam === 'rt_p1') {
-      return subject === 'rt_oral' ? 'echo_syllable' : 'picture_frame';
+  /**
+   * Subject-specific allowed pedagogy strategies so Dropdown 5 ONLY shows
+   * teaching techniques that genuinely match the selected subject.
+   */
+  const ALLOWED_STRATEGIES = {
+    rt_oral: ['echo_syllable', 'phonics_pair'],
+    rt_comp: ['picture_frame', 'story_cue'],
+    thai: ['think_aloud', 'thai_writing_frame', 'thai_structure_clue'],
+    eng: ['eng_context_clues', 'eng_discourse_chain', 'think_aloud'],
+    math: ['bar_model_cpa', 'polya_error', 'math_data_visual'],
+    science: ['cer_claim', 'poe_variables', 'sci_model_diagram'],
+    soc: ['cause_effect_dilemma', 'soc_case_compare', 'think_aloud']
+  };
+
+  function getAllowedStrategyIds(subject) {
+    return ALLOWED_STRATEGIES[subject] || ['think_aloud'];
+  }
+
+  /**
+   * Recommends the most coherent teaching strategy based on ALL 4 upstream choices:
+   * (1) Exam Level, (2) Subject, (3) Teaching Mode, (4) Item Format.
+   */
+  function getRecommendedStrategyId(exam, subject, mode, itemFormat) {
+    // Support legacy 3-arg call (exam, subject, itemFormat) defensively
+    let fmt = itemFormat;
+    let teachingMode = mode;
+    if (typeof itemFormat === 'undefined' && ['auto', 'mc', 'mc_5_1', 'mc_5_2', 'complex_mc', 'matching', 'ordering', 'gridin', 'constructed', 'performance'].includes(mode)) {
+      fmt = mode;
+      teachingMode = 'decoder';
+    }
+
+    if (subject === 'rt_oral') {
+      return teachingMode === 'remedial' ? 'phonics_pair' : 'echo_syllable';
+    }
+    if (subject === 'rt_comp') {
+      return fmt === 'constructed' ? 'picture_frame' : 'story_cue';
+    }
+    if (subject === 'thai') {
+      if (fmt === 'constructed') return 'thai_writing_frame';
+      if (fmt === 'ordering' || fmt === 'matching') return 'thai_structure_clue';
+      return 'think_aloud';
+    }
+    if (subject === 'eng') {
+      if (fmt === 'ordering') return 'eng_discourse_chain';
+      if (teachingMode === 'decoder') return 'think_aloud';
+      return 'eng_context_clues';
     }
     if (subject === 'math') {
-      if (itemFormat === 'gridin' || exam === 'onet_m6') return 'polya_error';
+      if (fmt === 'complex_mc') return 'math_data_visual';
+      if (fmt === 'gridin' || exam === 'onet_m6' || teachingMode === 'remedial') return 'polya_error';
       return 'bar_model_cpa';
     }
     if (subject === 'science') {
-      if (itemFormat === 'complex_mc') return 'cer_claim';
-      return exam === 'onet_p6' ? 'poe_variables' : 'cer_claim';
+      if (fmt === 'complex_mc') return 'cer_claim';
+      if (fmt === 'ordering' || fmt === 'matching') return 'sci_model_diagram';
+      if (teachingMode === 'remedial' || exam === 'onet_p6') return 'poe_variables';
+      return 'cer_claim';
     }
     if (subject === 'soc') {
+      if (fmt === 'mc_5_2' || teachingMode === 'scaffolding') return 'soc_case_compare';
+      if (teachingMode === 'remedial') return 'think_aloud';
       return 'cause_effect_dilemma';
-    }
-    if (itemFormat === 'ordering' || itemFormat === 'matching' || itemFormat === 'constructed') {
-      return 'discourse_map';
     }
     return 'think_aloud';
   }
 
   function getFollowupPrompts(state) {
-    const strategy =
-      PEDAGOGY_STRATEGIES[state.pedagogy] ||
-      PEDAGOGY_STRATEGIES[getRecommendedStrategyId(state.exam, state.subject, state.itemFormat)];
+    const allowed = getAllowedStrategyIds(state.subject);
+    const recId = getRecommendedStrategyId(state.exam, state.subject, state.mode, state.itemFormat);
+    const stratId = allowed.includes(state.pedagogy) ? state.pedagogy : recId;
+    const strategy = PEDAGOGY_STRATEGIES[stratId] || PEDAGOGY_STRATEGIES.think_aloud;
     const strategyShort = strategy ? strategy.shortLabel : 'เทคนิคการสอนที่เลือก';
 
     return [
@@ -260,10 +389,6 @@
     return `บริบทผู้สอนและห้องเรียนจริง: ${parts.join(' | ')} — กรุณาออกแบบกิจกรรมที่เตรียมสื่อไม่ซับซ้อนและนำไปใช้สอนในคาบจริงได้ทันที`;
   }
 
-  /**
-   * Builds a complete, ready-to-paste Thai prompt tailored to RT / NT / O-NET (ป.6, ม.3, ม.6)
-   * with Pedagogical Strategy Compass, optional non-PII Teacher Context, and Two-Way Coaching loop.
-   */
   function buildPrompt(state) {
     const exam = EXAM_PROFILES[state.exam] || EXAM_PROFILES.onet_p6;
     const subjectMeta =
@@ -274,7 +399,9 @@
     const formatNote = FORMAT_NOTES[state.itemFormat] || FORMAT_NOTES.auto;
     const mode = MODE_INSTRUCTIONS[state.mode] || MODE_INSTRUCTIONS.decoder;
 
-    const strategyId = state.pedagogy || getRecommendedStrategyId(state.exam, state.subject, state.itemFormat);
+    const allowed = getAllowedStrategyIds(state.subject);
+    const recId = getRecommendedStrategyId(state.exam, state.subject, state.mode, state.itemFormat);
+    const strategyId = allowed.includes(state.pedagogy) ? state.pedagogy : recId;
     const strategy = PEDAGOGY_STRATEGIES[strategyId] || PEDAGOGY_STRATEGIES.think_aloud;
 
     const blueprintText = (state.blueprint || '').trim();
@@ -343,6 +470,8 @@
   global.PISACoach = global.PISACoach || {};
   global.PISACoach.EXAM_PROFILES = EXAM_PROFILES;
   global.PISACoach.PEDAGOGY_STRATEGIES = PEDAGOGY_STRATEGIES;
+  global.PISACoach.ALLOWED_STRATEGIES = ALLOWED_STRATEGIES;
+  global.PISACoach.getAllowedStrategyIds = getAllowedStrategyIds;
   global.PISACoach.getRecommendedStrategyId = getRecommendedStrategyId;
   global.PISACoach.getFollowupPrompts = getFollowupPrompts;
   global.PISACoach.buildPrompt = buildPrompt;

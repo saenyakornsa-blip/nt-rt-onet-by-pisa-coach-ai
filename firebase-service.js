@@ -26,8 +26,12 @@
   let currentUserProfile = null;
   let isCurrentUserAdmin = false;
   let unsubStats = null;
+  let unsubFeedbackStats = null;
+  let unsubAppConfig = null;
   let onAuthChangeCb = null;
   let onStatsChangeCb = null;
+  let onFeedbackStatsChangeCb = null;
+  let onAppConfigChangeCb = null;
   let initStatus = 'pending'; // 'pending' | 'ready' | 'offline' | 'error'
   let initMessage = '';
 
@@ -327,9 +331,53 @@
       );
   }
 
+  function subscribeFeedbackStats() {
+    if (!db) return;
+    if (unsubFeedbackStats) unsubFeedbackStats();
+    unsubFeedbackStats = db
+      .collection('stats_summary')
+      .doc('feedback_stats')
+      .onSnapshot(
+        (snap) => {
+          const data = snap.exists ? snap.data() : null;
+          if (typeof onFeedbackStatsChangeCb === 'function') {
+            onFeedbackStatsChangeCb(data);
+          }
+        },
+        () => {
+          if (typeof onFeedbackStatsChangeCb === 'function') {
+            onFeedbackStatsChangeCb(null);
+          }
+        }
+      );
+  }
+
+  function subscribeAppConfig() {
+    if (!db) return;
+    if (unsubAppConfig) unsubAppConfig();
+    unsubAppConfig = db
+      .collection('app_config')
+      .doc('settings')
+      .onSnapshot(
+        (snap) => {
+          const data = snap.exists ? snap.data() : null;
+          if (typeof onAppConfigChangeCb === 'function') {
+            onAppConfigChangeCb(data);
+          }
+        },
+        () => {
+          if (typeof onAppConfigChangeCb === 'function') {
+            onAppConfigChangeCb(null);
+          }
+        }
+      );
+  }
+
   async function init(callbacks) {
     onAuthChangeCb = callbacks && callbacks.onAuthChange;
     onStatsChangeCb = callbacks && callbacks.onStatsChange;
+    onFeedbackStatsChangeCb = callbacks && callbacks.onFeedbackStatsChange;
+    onAppConfigChangeCb = callbacks && callbacks.onAppConfigChange;
 
     if (isFileProtocol()) {
       initStatus = 'offline';
@@ -355,6 +403,8 @@
       initStatus = 'ready';
 
       subscribeGlobalStats();
+      subscribeFeedbackStats();
+      subscribeAppConfig();
       auth.getRedirectResult().catch(() => {});
 
       auth.onAuthStateChanged(async (user) => {
@@ -554,6 +604,138 @@
     return rows.slice(0, 10);
   }
 
+  async function submitFeedback(payload) {
+    if (!db || !currentUser || !isGoogleUser(currentUser)) {
+      throw new Error('กรุณาเข้าสู่ระบบด้วย Gmail ก่อนส่งคะแนนและคำแนะนำครับ');
+    }
+    if (isSuspended()) {
+      throw new Error('บัญชีของคุณถูกระงับการใช้งานชั่วคราว');
+    }
+    const rating = parseInt(payload.rating, 10);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new Error('กรุณาเลือกคะแนนดาว 1 ถึง 5 ดาว');
+    }
+    const allowedMoods = ['love', 'easy', 'idea', 'confused', 'feature'];
+    const mood = allowedMoods.includes(payload.mood) ? payload.mood : 'love';
+    const comment = String(payload.comment || '').trim().slice(0, 1000);
+    const appVersion = String(payload.appVersion || 'v3.0.0').slice(0, 60);
+    const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
+
+    const docData = {
+      uid: currentUser.uid,
+      userEmail: String(currentUser.email || '').slice(0, 200),
+      userName: String((currentUserProfile && currentUserProfile.fullName) || currentUser.displayName || 'คุณครู').slice(0, 120),
+      school: String((currentUserProfile && currentUserProfile.school) || '').slice(0, 160),
+      rating,
+      mood,
+      comment,
+      appVersion,
+      status: 'new',
+      adminReply: '',
+      createdAt: serverTs,
+      updatedAt: serverTs
+    };
+
+    const addPromise = db.collection('app_feedback').add(docData);
+
+    const fbStatsRef = db.collection('stats_summary').doc('feedback_stats');
+    const statsPromise = db.runTransaction(async (tx) => {
+      const snap = await tx.get(fbStatsRef);
+      const cur = snap.exists ? snap.data() : {};
+      const next = {
+        totalReviews: (cur.totalReviews || 0) + 1,
+        ratingSum: (cur.ratingSum || 0) + rating,
+        star_1: (cur.star_1 || 0) + (rating === 1 ? 1 : 0),
+        star_2: (cur.star_2 || 0) + (rating === 2 ? 1 : 0),
+        star_3: (cur.star_3 || 0) + (rating === 3 ? 1 : 0),
+        star_4: (cur.star_4 || 0) + (rating === 4 ? 1 : 0),
+        star_5: (cur.star_5 || 0) + (rating === 5 ? 1 : 0),
+        mood_love: (cur.mood_love || 0) + (mood === 'love' ? 1 : 0),
+        mood_easy: (cur.mood_easy || 0) + (mood === 'easy' ? 1 : 0),
+        mood_idea: (cur.mood_idea || 0) + (mood === 'idea' ? 1 : 0),
+        mood_confused: (cur.mood_confused || 0) + (mood === 'confused' ? 1 : 0),
+        mood_feature: (cur.mood_feature || 0) + (mood === 'feature' ? 1 : 0),
+        updatedAt: serverTs
+      };
+      if (!snap.exists) {
+        tx.set(fbStatsRef, next);
+      } else {
+        tx.update(fbStatsRef, next);
+      }
+    });
+
+    await Promise.all([addPromise, statsPromise]);
+  }
+
+  async function fetchMyFeedback() {
+    if (!db || !currentUser || !isGoogleUser(currentUser)) return [];
+    const snap = await db
+      .collection('app_feedback')
+      .where('uid', '==', currentUser.uid)
+      .limit(20)
+      .get();
+    const rows = [];
+    snap.forEach((doc) => rows.push({ id: doc.id, ...doc.data() }));
+    rows.sort((a, b) => {
+      const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+      const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+      return tb - ta;
+    });
+    return rows.slice(0, 5);
+  }
+
+  async function adminFetchAllFeedback() {
+    if (!db || !isCurrentUserAdmin) {
+      throw new Error('ไม่มีสิทธิ์เข้าถึงข้อมูลข้อเสนอแนะ');
+    }
+    const snap = await db.collection('app_feedback').limit(250).get();
+    const rows = [];
+    snap.forEach((doc) => rows.push({ id: doc.id, ...doc.data() }));
+    rows.sort((a, b) => {
+      const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+      const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+      return tb - ta;
+    });
+    return rows;
+  }
+
+  async function adminUpdateFeedback(feedbackId, updates) {
+    if (!db || !isCurrentUserAdmin) {
+      throw new Error('ไม่มีสิทธิ์อัปเดตสถานะข้อเสนอแนะ');
+    }
+    const status = ['new', 'reviewed', 'planned'].includes(updates.status) ? updates.status : 'reviewed';
+    const adminReply = String(updates.adminReply || '').trim().slice(0, 500);
+    const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
+    await db.collection('app_feedback').doc(feedbackId).update({
+      status,
+      adminReply,
+      updatedAt: serverTs
+    });
+  }
+
+  async function adminDeleteFeedback(feedbackId) {
+    if (!db || !isCurrentUserAdmin) {
+      throw new Error('ไม่มีสิทธิ์ลบข้อเสนอแนะ');
+    }
+    await db.collection('app_feedback').doc(feedbackId).delete();
+  }
+
+  async function adminSaveAppConfig(cfg) {
+    if (!db || !isCurrentUserAdmin || !currentUser) {
+      throw new Error('ไม่มีสิทธิ์แก้ไขการตั้งค่าระบบ');
+    }
+    const serverTs = global.firebase.firestore.FieldValue.serverTimestamp();
+    const announcementType = ['info', 'warning', 'success'].includes(cfg.announcementType) ? cfg.announcementType : 'info';
+    await db.collection('app_config').doc('settings').set({
+      announcementEnabled: Boolean(cfg.announcementEnabled),
+      announcementText: String(cfg.announcementText || '').trim().slice(0, 400),
+      announcementType,
+      updatedBy: currentUser.uid,
+      updatedByEmail: String(currentUser.email || '').slice(0, 200),
+      updatedAt: serverTs
+    });
+  }
+
   global.PISACoach = global.PISACoach || {};
   global.PISACoach.FirebaseService = {
     init,
@@ -563,8 +745,14 @@
     fetchMyRecentLogs,
     saveMyProfile,
     refreshCurrentUserProfile,
+    submitFeedback,
+    fetchMyFeedback,
     adminFetchAllUsers,
     adminFetchAllLogs,
+    adminFetchAllFeedback,
+    adminUpdateFeedback,
+    adminDeleteFeedback,
+    adminSaveAppConfig,
     adminUpdateMember,
     adminDeleteMember,
     isGoogleUser,

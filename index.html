@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=2569v7" />
+  <link rel="stylesheet" href="style.css?v=2569v8" />
 </head>
 <body>
   <header class="app-header">
@@ -46,6 +46,12 @@
     </div>
   </header>
 
+  <section id="global-announcement-banner" class="announcement-banner announcement-info hidden" role="status" aria-live="polite">
+    <div class="container announcement-inner">
+      <span id="global-announcement-text"></span>
+    </div>
+  </section>
+
   <section id="howto-banner" class="howto-banner hidden" aria-live="polite">
     <div class="container howto-inner">
       <div>
@@ -67,6 +73,7 @@
     </div>
   </section>
 
+  <div id="teacher-workspace-view">
   <main class="container workspace">
     <!-- LEFT COLUMN: INPUTS (STEP 1 & STEP 2) -->
     <section class="col-inputs" aria-label="ตั้งค่าบริบทและวางโจทย์ข้อสอบ">
@@ -140,7 +147,7 @@
 
         <div class="form-group">
           <div class="label-row">
-            <label for="select-pedagogy" class="field-label">5. เข็มทิศเทคนิคการสอน <span class="label-hint">(แนะนำอัตโนมัติ / เปลี่ยนได้)</span></label>
+            <label for="select-pedagogy" class="field-label">5. เข็มทิศเทคนิคการสอน <span class="label-hint">(คัดกรองตามวิชาและแนะนำอัตโนมัติ)</span></label>
             <button type="button" id="btn-reset-pedagogy" class="btn-link">ใช้ค่าแนะนำ</button>
           </div>
           <select id="select-pedagogy" class="select-input"></select>
@@ -428,123 +435,83 @@
     </section>
   </main>
 
-  <!-- ADMIN MEMBER MANAGEMENT BACKEND (VISIBLE ONLY FOR ADMINS) -->
-  <section id="admin-section" class="container bottom-section hidden" aria-label="ระบบหลังบ้านแอดมินจัดการสมาชิก">
-    <div class="card admin-card">
+  <!-- TEACHER RATING, EMOTICONS & FEEDBACK SECTION -->
+  <section id="feedback-section" class="container bottom-section" aria-label="ให้คะแนนและข้อเสนอแนะเพื่อพัฒนาแอปพลิเคชัน">
+    <div class="card feedback-card">
       <div class="card-header card-header-split">
         <div class="card-title-wrap">
-          <span class="step-pill step-pill-admin">ADMIN BACKEND</span>
-          <h2>🛡️ หลังบ้านแอดมิน — ระบบจัดการสมาชิกและติดตามการใช้งาน</h2>
+          <span class="step-pill step-pill-success">FEEDBACK</span>
+          <h2>⭐ ให้คะแนนแอปพลิเคชัน ส่งอีโมติคอน และข้อเสนอแนะ</h2>
         </div>
-        <div class="admin-header-actions">
-          <button type="button" id="btn-admin-refresh" class="btn btn-outline-dark">🔄 รีเฟรชข้อมูล</button>
-          <button type="button" id="btn-admin-export-users" class="btn btn-primary">📥 Export สมาชิก (.csv)</button>
-          <button type="button" id="btn-admin-close" class="btn btn-outline-dark">ซ่อน</button>
+        <div class="public-rating-pill" id="public-rating-summary">
+          ⭐ <strong id="public-rating-avg">-</strong> / 5.0 (<span id="public-rating-count">0</span> ความคิดเห็น)
         </div>
       </div>
 
-      <div id="admin-status-banner" class="helper-text"></div>
+      <div class="feedback-layout">
+        <form id="feedback-form" class="feedback-form">
+          <div class="feedback-row-split">
+            <div class="form-group">
+              <label class="field-label">1. ให้คะแนนความพึงพอใจแอปพลิเคชัน (1–5 ดาว)</label>
+              <div class="star-rating-group" role="radiogroup" aria-label="ให้คะแนนดาว">
+                <button type="button" class="star-btn active" data-star="1" aria-label="1 ดาว">★</button>
+                <button type="button" class="star-btn active" data-star="2" aria-label="2 ดาว">★</button>
+                <button type="button" class="star-btn active" data-star="3" aria-label="3 ดาว">★</button>
+                <button type="button" class="star-btn active" data-star="4" aria-label="4 ดาว">★</button>
+                <button type="button" class="star-btn active" data-star="5" aria-label="5 ดาว">★</button>
+                <span id="feedback-rating-label" class="rating-label-text">5 ดาว · ยอดเยี่ยม ประทับใจมาก</span>
+              </div>
+            </div>
 
-      <div class="admin-kpi-grid">
-        <div class="stat-box">
-          <div class="stat-value" id="admin-kpi-total">0</div>
-          <div class="stat-label">สมาชิกทั้งหมด (คน)</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value" id="admin-kpi-completed">0</div>
-          <div class="stat-label">กรอกข้อมูลครบแล้ว</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value" id="admin-kpi-active">0 / 0</div>
-          <div class="stat-label">ปกติ / ระงับสิทธิ์</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value" id="admin-kpi-avg-hours">0</div>
-          <div class="stat-label">คาบสอนเฉลี่ย/สัปดาห์</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value" id="admin-kpi-uses">0</div>
-          <div class="stat-label">ยอดใช้รวมของสมาชิก</div>
-        </div>
-      </div>
+            <div class="form-group">
+              <label class="field-label">2. อีโมติคอนความรู้สึกหลังทดลองใช้งาน</label>
+              <div class="mood-grid" role="radiogroup" aria-label="อีโมติคอนความรู้สึก">
+                <button type="button" class="mood-btn active" data-mood="love" aria-checked="true">😍 ประทับใจมาก</button>
+                <button type="button" class="mood-btn" data-mood="easy" aria-checked="false">👍 ใช้งานง่าย</button>
+                <button type="button" class="mood-btn" data-mood="idea" aria-checked="false">💡 ได้ไอเดียสอน</button>
+                <button type="button" class="mood-btn" data-mood="confused" aria-checked="false">🤔 ยังมีจุดสงสัย</button>
+                <button type="button" class="mood-btn" data-mood="feature" aria-checked="false">🛠️ ขอเพิ่มฟีเจอร์</button>
+              </div>
+            </div>
+          </div>
 
-      <div class="tab-bar" role="tablist" aria-label="เมนูย่อยหลังบ้านแอดมิน">
-        <button type="button" id="admin-tab-members" class="tab-btn active" role="tab" aria-selected="true">
-          👥 จัดการสมาชิก (<span id="admin-member-count">0</span>)
-        </button>
-        <button type="button" id="admin-tab-logs" class="tab-btn" role="tab" aria-selected="false">
-          📜 ประวัติการใช้งานสมาชิกทั้งหมด
-        </button>
-      </div>
+          <div class="form-group">
+            <div class="label-row">
+              <label for="feedback-comment" class="field-label">3. คำแนะนำ / ข้อเสนอแนะเพิ่มเติม (พิมพ์หรือกดแทรกอีโมติคอนด้านขวา)</label>
+              <div class="emoji-insert-bar" aria-label="แทรกอีโมติคอนด่วน">
+                <button type="button" class="emoji-chip" data-emoji="👏">👏</button>
+                <button type="button" class="emoji-chip" data-emoji="❤️">❤️</button>
+                <button type="button" class="emoji-chip" data-emoji="🔥">🔥</button>
+                <button type="button" class="emoji-chip" data-emoji="💡">💡</button>
+                <button type="button" class="emoji-chip" data-emoji="🎯">🎯</button>
+                <button type="button" class="emoji-chip" data-emoji="📚">📚</button>
+                <button type="button" class="emoji-chip" data-emoji="🙏">🙏</button>
+                <button type="button" class="emoji-chip" data-emoji="✨">✨</button>
+              </div>
+            </div>
+            <textarea
+              id="feedback-comment"
+              class="text-input text-input-sm"
+              rows="3"
+              maxlength="1000"
+              placeholder="แบ่งปันความประทับใจ จุดที่อยากให้ปรับปรุง หรือฟีเจอร์ที่อยากให้เพิ่มสำหรับคุณครูครับ..."
+            ></textarea>
+          </div>
 
-      <div id="admin-panel-members" class="admin-panel">
-        <div class="admin-filter-bar">
-          <input type="text" id="admin-search-input" class="text-input text-input-sm" placeholder="🔍 ค้นหาชื่อ, อีเมล, โรงเรียน, สังกัด หรือวิชา..." />
-          <select id="admin-filter-grade" class="select-input text-input-sm">
-            <option value="">ทุกระดับชั้น</option>
-            <option value="ป.1">ป.1 (RT)</option>
-            <option value="ป.3">ป.3 (NT)</option>
-            <option value="ป.6">ป.6 (O-NET)</option>
-            <option value="ม.3">ม.3 (O-NET)</option>
-            <option value="ม.6">ม.6 (O-NET)</option>
-            <option value="ศึกษานิเทศก์">ศึกษานิเทศก์ / ผู้บริหาร</option>
-          </select>
-          <select id="admin-filter-role" class="select-input text-input-sm">
-            <option value="">ทุกบทบาท</option>
-            <option value="teacher">ครูผู้สอน</option>
-            <option value="supervisor">ศึกษานิเทศก์</option>
-            <option value="admin">ผู้ดูแลระบบ</option>
-          </select>
-          <select id="admin-filter-status" class="select-input text-input-sm">
-            <option value="">ทุกสถานะ</option>
-            <option value="active">ใช้งานปกติ</option>
-            <option value="suspended">ระงับสิทธิ์</option>
-          </select>
-        </div>
+          <div class="feedback-submit-row">
+            <button type="submit" id="btn-submit-feedback" class="btn btn-primary">📨 ส่งคะแนนและคำแนะนำ</button>
+            <button type="button" id="btn-feedback-gmail-login" class="btn btn-gmail hidden">🔐 เข้าสู่ระบบด้วย Gmail เพื่อร่วมให้คะแนน</button>
+            <span id="feedback-status" class="helper-text" role="status" aria-live="polite"></span>
+          </div>
+        </form>
 
-        <div class="admin-table-wrap">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>สมาชิก (Gmail)</th>
-                <th>โรงเรียน / สังกัด</th>
-                <th>ระดับชั้น &amp; วิชา</th>
-                <th>คาบ/สัปดาห์</th>
-                <th>ใช้งาน</th>
-                <th>บทบาท / สถานะ</th>
-                <th>ล่าสุด</th>
-                <th>จัดการ</th>
-              </tr>
-            </thead>
-            <tbody id="admin-members-tbody">
-              <tr><td colspan="8" class="table-empty">กำลังโหลดรายชื่อสมาชิก...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div id="admin-panel-logs" class="admin-panel hidden">
-        <div class="admin-filter-bar admin-filter-bar-logs">
-          <input type="text" id="admin-log-search" class="text-input text-input-sm" placeholder="🔍 ค้นหาอีเมล, ชื่อ, ระดับสอบ หรือวิชา..." />
-          <button type="button" id="btn-admin-export-logs" class="btn btn-outline-dark">📥 Export ประวัติการใช้งาน (.csv)</button>
-        </div>
-        <div class="admin-table-wrap">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>วัน–เวลา</th>
-                <th>ผู้ใช้งาน</th>
-                <th>ระดับสอบ</th>
-                <th>วิชา</th>
-                <th>โหมด</th>
-                <th>การทำงาน</th>
-                <th>แหล่งโจทย์</th>
-              </tr>
-            </thead>
-            <tbody id="admin-logs-tbody">
-              <tr><td colspan="7" class="table-empty">กำลังโหลดประวัติการใช้งาน...</td></tr>
-            </tbody>
-          </table>
+        <div class="feedback-side-summary">
+          <h3>สรุปความรู้สึกจากคุณครู</h3>
+          <div id="public-mood-pills" class="public-mood-pills"></div>
+          <div id="my-feedback-wrap" class="my-feedback-wrap hidden">
+            <strong>ความคิดเห็นล่าสุดที่คุณส่งไว้:</strong>
+            <div id="my-feedback-list" class="my-feedback-list"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -592,6 +559,280 @@
         <div class="stats-visual-card">
           <h3>แยกตามเป้าหมายการสอน</h3>
           <div id="stats-mode-bars" class="stats-bars-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  </div> <!-- END #teacher-workspace-view -->
+
+  <!-- FULL-SYSTEM WEB APP ADMIN CONSOLE (APP-SHELL LAYOUT, ADMINS ONLY) -->
+  <section id="admin-section" class="container admin-shell-wrap hidden" aria-label="ระบบหลังบ้านแอดมินเต็มระบบ">
+    <div class="admin-shell">
+      <aside class="admin-sidebar" aria-label="เมนูระบบหลังบ้านแอดมิน">
+        <div class="admin-sidebar-brand">
+          <span class="step-pill step-pill-admin">ADMIN CONSOLE</span>
+          <h3>🛡️ หลังบ้านผู้ดูแลระบบ</h3>
+          <p class="admin-subtext">ศธจ.นครราชสีมา · เต็มระบบ</p>
+        </div>
+
+        <nav class="admin-nav">
+          <button type="button" id="admin-nav-overview" class="admin-nav-btn active" data-admin-view="overview">
+            <span>📊 ภาพรวมระบบ</span>
+          </button>
+          <button type="button" id="admin-nav-members" class="admin-nav-btn" data-admin-view="members">
+            <span>👥 จัดการสมาชิก</span>
+            <span id="admin-member-count" class="nav-count-pill">0</span>
+          </button>
+          <button type="button" id="admin-nav-feedback" class="admin-nav-btn" data-admin-view="feedback">
+            <span>⭐ รีวิว &amp; ข้อเสนอแนะ</span>
+            <span id="admin-fb-new-badge" class="nav-count-pill nav-count-amber">0</span>
+          </button>
+          <button type="button" id="admin-nav-logs" class="admin-nav-btn" data-admin-view="logs">
+            <span>📜 ประวัติการใช้งาน</span>
+          </button>
+          <button type="button" id="admin-nav-settings" class="admin-nav-btn" data-admin-view="settings">
+            <span>⚙️ ตั้งค่า &amp; ประกาศ</span>
+          </button>
+        </nav>
+
+        <div class="admin-sidebar-footer">
+          <button type="button" id="btn-admin-refresh" class="btn btn-outline-dark btn-full">🔄 รีเฟรชข้อมูลทั้งหมด</button>
+          <button type="button" id="btn-admin-close" class="btn btn-primary btn-full">← กลับหน้าใช้งานหลัก</button>
+        </div>
+      </aside>
+
+      <div class="admin-main">
+        <div class="admin-topbar">
+          <div>
+            <h2 id="admin-view-title">📊 ภาพรวมระบบและสถิติผู้ใช้งาน</h2>
+            <div id="admin-status-banner" class="helper-text">กำลังเตรียมข้อมูลหลังบ้าน...</div>
+          </div>
+          <div class="admin-header-actions">
+            <button type="button" id="btn-admin-export-users" class="btn btn-outline-dark">📥 Export สมาชิก (.csv)</button>
+            <button type="button" id="btn-admin-export-feedback" class="btn btn-outline-dark">📥 Export รีวิว (.csv)</button>
+          </div>
+        </div>
+
+        <!-- VIEW 1: OVERVIEW -->
+        <div id="admin-view-overview" class="admin-view">
+          <div class="admin-kpi-grid admin-kpi-grid-6">
+            <div class="stat-box">
+              <div class="stat-value" id="admin-kpi-total">0</div>
+              <div class="stat-label">สมาชิกทั้งหมด (คน)</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="admin-kpi-completed">0</div>
+              <div class="stat-label">โปรไฟล์ครบแล้ว</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="admin-kpi-active">0 / 0</div>
+              <div class="stat-label">ปกติ / ระงับสิทธิ์</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="admin-kpi-avg-hours">0</div>
+              <div class="stat-label">คาบสอนเฉลี่ย/สัปดาห์</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="admin-kpi-uses">0</div>
+              <div class="stat-label">ยอดใช้รวมสมาชิก</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="admin-kpi-rating">-</div>
+              <div class="stat-label">คะแนนเฉลี่ยแอป (ดาว)</div>
+            </div>
+          </div>
+
+          <div class="stats-visual-grid">
+            <div class="stats-visual-card">
+              <h3>การกระจายคะแนนรีวิว (1–5 ดาว)</h3>
+              <div id="admin-ov-ratings" class="stats-bars-list"></div>
+            </div>
+            <div class="stats-visual-card">
+              <h3>สมาชิกแยกตามสังกัด / เขตพื้นที่</h3>
+              <div id="admin-ov-affiliations" class="stats-bars-list"></div>
+            </div>
+            <div class="stats-visual-card">
+              <h3>สมาชิกแยกตามระดับชั้นที่สอน</h3>
+              <div id="admin-ov-grades" class="stats-bars-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: MEMBERS -->
+        <div id="admin-view-members" class="admin-view hidden">
+          <div class="admin-filter-bar admin-filter-bar-5">
+            <input type="text" id="admin-search-input" class="text-input text-input-sm" placeholder="🔍 ค้นหาชื่อ, อีเมล, โรงเรียน, สังกัด หรือวิชา..." />
+            <select id="admin-filter-grade" class="select-input text-input-sm">
+              <option value="">ทุกระดับชั้น</option>
+              <option value="ป.1">ป.1 (RT)</option>
+              <option value="ป.3">ป.3 (NT)</option>
+              <option value="ป.6">ป.6 (O-NET)</option>
+              <option value="ม.3">ม.3 (O-NET)</option>
+              <option value="ม.6">ม.6 (O-NET)</option>
+              <option value="ศึกษานิเทศก์">ศึกษานิเทศก์ / ผู้บริหาร</option>
+            </select>
+            <select id="admin-filter-role" class="select-input text-input-sm">
+              <option value="">ทุกบทบาท</option>
+              <option value="teacher">ครูผู้สอน</option>
+              <option value="supervisor">ศึกษานิเทศก์</option>
+              <option value="admin">ผู้ดูแลระบบ</option>
+            </select>
+            <select id="admin-filter-status" class="select-input text-input-sm">
+              <option value="">ทุกสถานะ</option>
+              <option value="active">ใช้งานปกติ</option>
+              <option value="suspended">ระงับสิทธิ์</option>
+            </select>
+            <select id="admin-sort-members" class="select-input text-input-sm">
+              <option value="recent">เรียง: เข้าใช้ล่าสุด</option>
+              <option value="uses">เรียง: ใช้งานมากสุด</option>
+              <option value="hours">เรียง: คาบสอนมากสุด</option>
+              <option value="name">เรียง: ชื่อ ก–ฮ</option>
+            </select>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>สมาชิก (Gmail)</th>
+                  <th>โรงเรียน / สังกัด</th>
+                  <th>ระดับชั้น &amp; วิชา</th>
+                  <th>คาบ/สัปดาห์</th>
+                  <th>ใช้งาน</th>
+                  <th>บทบาท / สถานะ</th>
+                  <th>ล่าสุด</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-members-tbody">
+                <tr><td colspan="8" class="table-empty">กำลังโหลดรายชื่อสมาชิก...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <span id="admin-members-page-info" class="helper-text">หน้า 1 / 1</span>
+            <div class="pagination-actions">
+              <button type="button" id="btn-members-prev" class="btn btn-outline-dark btn-table-sm">← ก่อนหน้า</button>
+              <button type="button" id="btn-members-next" class="btn btn-outline-dark btn-table-sm">ถัดไป →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: FEEDBACK & RATINGS -->
+        <div id="admin-view-feedback" class="admin-view hidden">
+          <div class="admin-filter-bar">
+            <input type="text" id="admin-fb-search" class="text-input text-input-sm" placeholder="🔍 ค้นหาคำแนะนำ, ชื่อครู, อีเมล หรือโรงเรียน..." />
+            <select id="admin-fb-filter-star" class="select-input text-input-sm">
+              <option value="">ทุกคะแนนดาว</option>
+              <option value="5">⭐⭐⭐⭐⭐ (5 ดาว)</option>
+              <option value="4">⭐⭐⭐⭐ (4 ดาว)</option>
+              <option value="3">⭐⭐⭐ (3 ดาว)</option>
+              <option value="2">⭐⭐ (2 ดาว)</option>
+              <option value="1">⭐ (1 ดาว)</option>
+            </select>
+            <select id="admin-fb-filter-mood" class="select-input text-input-sm">
+              <option value="">ทุกอารมณ์</option>
+              <option value="love">😍 ประทับใจมาก</option>
+              <option value="easy">👍 ใช้งานง่าย</option>
+              <option value="idea">💡 ได้ไอเดียสอน</option>
+              <option value="confused">🤔 ยังมีจุดสงสัย</option>
+              <option value="feature">🛠️ ขอเพิ่มฟีเจอร์</option>
+            </select>
+            <select id="admin-fb-filter-status" class="select-input text-input-sm">
+              <option value="">ทุกสถานะ</option>
+              <option value="new">ใหม่ (รอตรวจ)</option>
+              <option value="reviewed">รับทราบแล้ว</option>
+              <option value="planned">นำไปพัฒนาแล้ว</option>
+            </select>
+          </div>
+          <div id="admin-feedback-list" class="admin-feedback-list">
+            <div class="table-empty">กำลังโหลดข้อเสนอแนะและคะแนนรีวิว...</div>
+          </div>
+        </div>
+
+        <!-- VIEW 4: AUDIT LOGS -->
+        <div id="admin-view-logs" class="admin-view hidden">
+          <div class="admin-filter-bar admin-filter-bar-logs">
+            <input type="text" id="admin-log-search" class="text-input text-input-sm" placeholder="🔍 ค้นหาอีเมล, ชื่อ, ระดับสอบ หรือวิชา..." />
+            <select id="admin-log-filter-exam" class="select-input text-input-sm">
+              <option value="">ทุกระดับสอบ</option>
+              <option value="rt_p1">RT ป.1</option>
+              <option value="nt_p3">NT ป.3</option>
+              <option value="onet_p6">O-NET ป.6</option>
+              <option value="onet_m3">O-NET ม.3</option>
+              <option value="onet_m6">O-NET ม.6</option>
+            </select>
+            <button type="button" id="btn-admin-export-logs" class="btn btn-outline-dark">📥 Export ประวัติ (.csv)</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>วัน–เวลา</th>
+                  <th>ผู้ใช้งาน</th>
+                  <th>ระดับสอบ</th>
+                  <th>วิชา</th>
+                  <th>โหมด</th>
+                  <th>การทำงาน</th>
+                  <th>แหล่งโจทย์</th>
+                </tr>
+              </thead>
+              <tbody id="admin-logs-tbody">
+                <tr><td colspan="7" class="table-empty">กำลังโหลดประวัติการใช้งาน...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <span id="admin-logs-page-info" class="helper-text">หน้า 1 / 1</span>
+            <div class="pagination-actions">
+              <button type="button" id="btn-logs-prev" class="btn btn-outline-dark btn-table-sm">← ก่อนหน้า</button>
+              <button type="button" id="btn-logs-next" class="btn btn-outline-dark btn-table-sm">ถัดไป →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 5: SYSTEM SETTINGS & ANNOUNCEMENTS -->
+        <div id="admin-view-settings" class="admin-view hidden">
+          <div class="settings-grid">
+            <div class="stats-visual-card">
+              <h3>📢 แถบประกาศหน้าเว็บ (Real-time Global Banner)</h3>
+              <p class="helper-text">ใช้แจ้งข่าวสารสำคัญ กำหนดการสอบ RT/NT/O-NET หรือคำแนะนำหน้าเว็บให้คุณครูทุกคนเห็นทันทีโดยไม่ต้องแก้โค้ด</p>
+              <form id="admin-config-form" class="profile-form">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="cfg-announcement-enabled" />
+                  <span>เปิดแสดงแถบประกาศบนหัวเว็บให้ผู้ใช้งานทุกคนเห็น</span>
+                </label>
+                <div class="form-group">
+                  <label for="cfg-announcement-type" class="field-label">รูปแบบแถบสี</label>
+                  <select id="cfg-announcement-type" class="select-input text-input-sm">
+                    <option value="info">🔵 ข่าวสารทั่วไป (สีน้ำเงิน)</option>
+                    <option value="warning">🟡 แจ้งเตือนสำคัญ / กำหนดการ (สีเหลือง)</option>
+                    <option value="success">🟢 ประกาศความสำเร็จ / อัปเดตใหม่ (สีเขียว)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-announcement-text" class="field-label">ข้อความประกาศ</label>
+                  <textarea id="cfg-announcement-text" class="text-input text-input-sm" rows="3" maxlength="400" placeholder="เช่น 📢 กำหนดส่งคะแนนสอบ RT ป.1 ในระบบ NT ACCESS วันที่ 18–23 ก.พ. 2570 ..."></textarea>
+                </div>
+                <div class="profile-form-actions">
+                  <button type="submit" id="btn-save-config" class="btn btn-primary">💾 บันทึกและเผยแพร่ประกาศ</button>
+                  <span id="admin-config-status" class="helper-text" role="status"></span>
+                </div>
+              </form>
+            </div>
+
+            <div class="stats-visual-card">
+              <h3>⚙️ ข้อมูลระบบและผู้ดูแล (System Info)</h3>
+              <ul class="system-info-list">
+                <li><strong>เวอร์ชันปัจจุบัน:</strong> <span id="admin-sys-version">v3.0.0 · Blueprint 2569</span></li>
+                <li><strong>Firebase Project:</strong> <code>pisa-coach-korat</code> (Spark Free Tier)</li>
+                <li><strong>URL หลัก (มือถือ/Same-Origin):</strong> <a href="https://pisa-coach-korat.web.app" target="_blank" rel="noopener">pisa-coach-korat.web.app</a></li>
+                <li><strong>URL GitHub Pages:</strong> <a href="https://saenyakornsa-blip.github.io/nt-rt-onet-by-pisa-coach-ai/" target="_blank" rel="noopener">saenyakornsa-blip.github.io/...</a></li>
+              </ul>
+              <h4 style="margin:12px 0 6px;font-size:0.88rem;">ผู้ดูแลระบบปัจจุบัน (Admins)</h4>
+              <div id="admin-roles-list" class="helper-text">-</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -673,7 +914,7 @@
       <span>PISA &amp; Blueprint Coach AI · ครอบคลุม RT ป.1, NT ป.3 และ O-NET ป.6 / ม.3 / ม.6 (Test Blueprint 2569)</span>
       <span class="footer-meta-right">
         <span>ศธจ.นครราชสีมา</span>
-        <span id="app-version-badge" class="version-badge">v2.6.1 · Blueprint 2569</span>
+        <span id="app-version-badge" class="version-badge">v3.0.0 · Blueprint 2569</span>
       </span>
     </div>
   </footer>
@@ -681,10 +922,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
-  <script src="blueprint-data.js?v=2569v7" defer></script>
-  <script src="demo-data.js?v=2569v7" defer></script>
-  <script src="prompt-engine.js?v=2569v7" defer></script>
-  <script src="firebase-service.js?v=2569v7" defer></script>
-  <script src="app.js?v=2569v7" defer></script>
+  <script src="blueprint-data.js?v=2569v8" defer></script>
+  <script src="demo-data.js?v=2569v8" defer></script>
+  <script src="prompt-engine.js?v=2569v8" defer></script>
+  <script src="firebase-service.js?v=2569v8" defer></script>
+  <script src="app.js?v=2569v8" defer></script>
 </body>
 </html>

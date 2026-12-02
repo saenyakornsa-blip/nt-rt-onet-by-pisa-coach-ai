@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model — PISA & Blueprint Coach AI (V2 + Admin Backend)
+// Assumed Data Model — PISA & Blueprint Coach AI (V3.0.0 + Admin Backend)
 // Covers RT ป.1, NT ป.3, O-NET ป.6, O-NET ม.3, and O-NET ม.6
 // (with legacy V1 stats_summary/global compatibility preserved)
 // ===============================================================
@@ -51,9 +51,25 @@ rules_version = '2';
 //     action, exam, subject, mode, itemFormat, isDemo, hasImage, createdAt
 //
 // Collection: stats_summary
-// Document IDs: 'v2_global' (21 keys) and legacy 'global' (14 keys)
+// Document IDs: 'v2_global' (21 keys), 'feedback_stats' (13 keys),
+//   and legacy 'global' (14 keys)
 //   Public read (`allow read: if true;`), Google-signed-in writes with
 //   strict per-request +1 / delta-sum invariants.
+//
+// Collection: app_feedback (teacher ratings, mood, and suggestions)
+// Document ID: {feedbackId} (auto-generated)
+// Fields (12):
+//   - uid, userEmail (1..200), userName (<= 120), school (<= 160),
+//     rating (int 1..5), mood, comment (<= 1000), appVersion (<= 60),
+//     status ('new'|'reviewed'|'planned'), adminReply (<= 500),
+//     createdAt (immutable), updatedAt (== request.time)
+//
+// Collection: app_config (admin-managed global banner/system settings)
+// Document ID: 'settings'
+// Fields (6):
+//   - announcementEnabled (bool), announcementText (<= 400),
+//     announcementType ('info'|'warning'|'success'), updatedBy (== auth.uid),
+//     updatedByEmail (<= 200), updatedAt (== request.time)
 //
 // ===============================================================
 
@@ -488,6 +504,154 @@ service cloud.firestore {
         newData.updatedAt == request.time;
     }
 
+    // --- V3 stats_summary/feedback_stats (13 keys) ---
+    function feedbackStatsFields() {
+      return [
+        'totalReviews',
+        'ratingSum',
+        'star_1',
+        'star_2',
+        'star_3',
+        'star_4',
+        'star_5',
+        'mood_love',
+        'mood_easy',
+        'mood_idea',
+        'mood_confused',
+        'mood_feature',
+        'updatedAt'
+      ];
+    }
+
+    function isValidFeedbackStatsCreate(data) {
+      return hasExactFields(feedbackStatsFields()) &&
+        data.totalReviews is int &&
+        data.totalReviews == 1 &&
+        data.ratingSum is int &&
+        data.ratingSum >= 1 &&
+        data.ratingSum <= 5 &&
+        isValidStatsCounterInitial(data.star_1) &&
+        isValidStatsCounterInitial(data.star_2) &&
+        isValidStatsCounterInitial(data.star_3) &&
+        isValidStatsCounterInitial(data.star_4) &&
+        isValidStatsCounterInitial(data.star_5) &&
+        isValidStatsCounterInitial(data.mood_love) &&
+        isValidStatsCounterInitial(data.mood_easy) &&
+        isValidStatsCounterInitial(data.mood_idea) &&
+        isValidStatsCounterInitial(data.mood_confused) &&
+        isValidStatsCounterInitial(data.mood_feature) &&
+        (data.star_1 + data.star_2 + data.star_3 + data.star_4 + data.star_5) == 1 &&
+        (data.mood_love + data.mood_easy + data.mood_idea + data.mood_confused + data.mood_feature) == 1 &&
+        data.ratingSum == (1 * data.star_1 + 2 * data.star_2 + 3 * data.star_3 + 4 * data.star_4 + 5 * data.star_5) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidFeedbackStatsUpdate(newData, oldData) {
+      return hasExactFields(feedbackStatsFields()) &&
+        newData.totalReviews is int &&
+        oldData.totalReviews is int &&
+        newData.totalReviews == oldData.totalReviews + 1 &&
+        newData.ratingSum is int &&
+        oldData.ratingSum is int &&
+        isValidStatsCounterIncrement(newData.star_1, oldData.star_1) &&
+        isValidStatsCounterIncrement(newData.star_2, oldData.star_2) &&
+        isValidStatsCounterIncrement(newData.star_3, oldData.star_3) &&
+        isValidStatsCounterIncrement(newData.star_4, oldData.star_4) &&
+        isValidStatsCounterIncrement(newData.star_5, oldData.star_5) &&
+        isValidStatsCounterIncrement(newData.mood_love, oldData.mood_love) &&
+        isValidStatsCounterIncrement(newData.mood_easy, oldData.mood_easy) &&
+        isValidStatsCounterIncrement(newData.mood_idea, oldData.mood_idea) &&
+        isValidStatsCounterIncrement(newData.mood_confused, oldData.mood_confused) &&
+        isValidStatsCounterIncrement(newData.mood_feature, oldData.mood_feature) &&
+        ((newData.star_1 - oldData.star_1) +
+         (newData.star_2 - oldData.star_2) +
+         (newData.star_3 - oldData.star_3) +
+         (newData.star_4 - oldData.star_4) +
+         (newData.star_5 - oldData.star_5)) == 1 &&
+        ((newData.mood_love - oldData.mood_love) +
+         (newData.mood_easy - oldData.mood_easy) +
+         (newData.mood_idea - oldData.mood_idea) +
+         (newData.mood_confused - oldData.mood_confused) +
+         (newData.mood_feature - oldData.mood_feature)) == 1 &&
+        (newData.ratingSum - oldData.ratingSum) ==
+          (1 * (newData.star_1 - oldData.star_1) +
+           2 * (newData.star_2 - oldData.star_2) +
+           3 * (newData.star_3 - oldData.star_3) +
+           4 * (newData.star_4 - oldData.star_4) +
+           5 * (newData.star_5 - oldData.star_5)) &&
+        newData.updatedAt is timestamp &&
+        newData.updatedAt == request.time;
+    }
+
+    // --- V3 app_feedback (12 keys) ---
+    function appFeedbackFields() {
+      return [
+        'uid',
+        'userEmail',
+        'userName',
+        'school',
+        'rating',
+        'mood',
+        'comment',
+        'appVersion',
+        'status',
+        'adminReply',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidAppFeedback(data) {
+      return hasExactFields(appFeedbackFields()) &&
+        data.uid is string &&
+        data.uid.size() > 0 &&
+        data.uid.size() <= 128 &&
+        data.userEmail is string &&
+        data.userEmail.size() > 0 &&
+        data.userEmail.size() <= 200 &&
+        isValidString(data.userName, 120) &&
+        isValidString(data.school, 160) &&
+        data.rating is int &&
+        data.rating >= 1 &&
+        data.rating <= 5 &&
+        data.mood is string &&
+        data.mood in ['love', 'easy', 'idea', 'confused', 'feature'] &&
+        isValidString(data.comment, 1000) &&
+        isValidString(data.appVersion, 60) &&
+        data.status is string &&
+        data.status in ['new', 'reviewed', 'planned'] &&
+        isValidString(data.adminReply, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // --- V3 app_config/settings (6 keys) ---
+    function appConfigFields() {
+      return [
+        'announcementEnabled',
+        'announcementText',
+        'announcementType',
+        'updatedBy',
+        'updatedByEmail',
+        'updatedAt'
+      ];
+    }
+
+    function isValidAppConfig(data) {
+      return hasExactFields(appConfigFields()) &&
+        data.announcementEnabled is bool &&
+        isValidString(data.announcementText, 400) &&
+        data.announcementType is string &&
+        data.announcementType in ['info', 'warning', 'success'] &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid &&
+        isValidString(data.updatedByEmail, 200) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -520,17 +684,55 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // 4. Public live stats aggregate singletons ('v2_global' and legacy 'global') — public read, Google-signed-in writes
+    // 4. Public live stats aggregate singletons ('v2_global', 'feedback_stats', and legacy 'global') — public read, Google-signed-in writes
     match /stats_summary/{docId} {
       allow read: if true;
       allow create: if isGoogleSignedIn() && (
         (docId == 'v2_global' && isValidV2StatsSummaryCreate(request.resource.data)) ||
+        (docId == 'feedback_stats' && isValidFeedbackStatsCreate(request.resource.data)) ||
         (docId == 'global' && isValidLegacyStatsSummaryCreate(request.resource.data))
       );
       allow update: if isGoogleSignedIn() && (
         (docId == 'v2_global' && isValidV2StatsSummaryUpdate(request.resource.data, resource.data)) ||
+        (docId == 'feedback_stats' && isValidFeedbackStatsUpdate(request.resource.data, resource.data)) ||
         (docId == 'global' && isValidLegacyStatsSummaryUpdate(request.resource.data, resource.data))
       );
+      allow delete: if false;
+    }
+
+    // 5. Teacher app ratings, emoticon mood, and suggestions
+    match /app_feedback/{feedbackId} {
+      allow read: if isAdmin() || (isGoogleSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isGoogleSignedIn() &&
+        uidUnchanged() &&
+        isValidAppFeedback(request.resource.data) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.adminReply == '';
+      allow update: if isAdmin() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged([
+          'uid',
+          'userEmail',
+          'userName',
+          'school',
+          'rating',
+          'mood',
+          'comment',
+          'appVersion',
+          'createdAt'
+        ]) &&
+        isValidAppFeedback(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 6. Global announcements / system config (public read, Admin write on 'settings')
+    match /app_config/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        docId == 'settings' &&
+        isValidAppConfig(request.resource.data);
       allow delete: if false;
     }
 
