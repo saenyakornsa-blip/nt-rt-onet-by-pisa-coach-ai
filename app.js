@@ -65,7 +65,7 @@
       isRootAdmin: false,
       isSuspended: false,
       isFile: window.location && window.location.protocol === 'file:',
-      isInApp: /\b(Line|FBAN|FBAV|Instagram|MicroMessenger)\b/i.test((navigator && navigator.userAgent) || '')
+      isInApp: /(Line\/|FBAN|FBAV|FB_IAB|Messenger|Instagram|MicroMessenger|Zoom|; wv\))/i.test((navigator && navigator.userAgent) || '')
     }
   };
 
@@ -756,17 +756,22 @@
     }
 
     if (els.authGateEnvNote) {
+      const mirrorUrl = (FirebaseService && FirebaseService.SAME_ORIGIN_APP_URL) || 'https://pisa-coach-korat.web.app/';
       if (isGoogle && authInfo.isSuspended) {
         els.authGateEnvNote.innerHTML =
           '<strong>🚫 บัญชีของคุณถูกระงับการใช้งานชั่วคราว:</strong> กรุณาติดต่อผู้ดูแลระบบกลุ่มนิเทศ ติดตาม และประเมินผล (ศธจ.นครราชสีมา)';
         els.authGateEnvNote.classList.remove('hidden');
       } else if (!unlocked && authInfo.isInApp) {
         els.authGateEnvNote.innerHTML =
-          '<strong>⚠️ พบว่าคุณเปิดผ่านเบราว์เซอร์ในแอป (เช่น LINE):</strong> การล็อกอิน Gmail อาจถูกบล็อก กรุณากดจุด 3 จุด (⋮) หรือปุ่มแชร์มุมขวา แล้วเลือก <strong>"เปิดในเบราว์เซอร์เริ่มต้น (Chrome / Safari)"</strong> ก่อนกดเข้าสู่ระบบ';
+          '<strong>⚠️ พบว่าคุณเปิดผ่านแอป (เช่น LINE / Zoom):</strong> แอปเหล่านี้มักบล็อกการล็อกอิน Google กรุณากดจุด 3 จุด (<code>⋮</code> หรือ <code>...</code>) มุมขวาบน แล้วเลือก <strong>"เปิดใน Chrome / Safari"</strong> หรือคัดลอกลิงก์ไปเปิดใน Chrome โดยตรงครับ<br><a href="' +
+          mirrorUrl +
+          '" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-weight:700;color:#1d4ed8;">🌐 ลิงก์ตรงสำหรับมือถือ: pisa-coach-korat.web.app ↗</a>';
         els.authGateEnvNote.classList.remove('hidden');
       } else if (!unlocked && authInfo.isFile) {
         els.authGateEnvNote.innerHTML =
-          '<strong>⚠️ คุณกำลังเปิดจากไฟล์ในเครื่อง (file://):</strong> กรุณาเปิดผ่านลิงก์ <code>https://saenyakornsa-blip.github.io/nt-rt-onet-by-pisa-coach-ai/</code> เพื่อให้เข้าสู่ระบบด้วย Gmail ได้';
+          '<strong>⚠️ คุณกำลังเปิดจากไฟล์ในเครื่อง (file://):</strong> กรุณาเปิดผ่านลิงก์ <a href="' +
+          mirrorUrl +
+          '" target="_blank" rel="noopener"><code>pisa-coach-korat.web.app</code></a> เพื่อให้เข้าสู่ระบบด้วย Gmail ได้';
         els.authGateEnvNote.classList.remove('hidden');
       } else {
         els.authGateEnvNote.classList.add('hidden');
@@ -831,6 +836,16 @@
         showFeedback('เข้าสู่ระบบด้วย Gmail และปลดล็อก Prompt เรียบร้อยครับ!', false);
       }
     } catch (err) {
+      if ((err.customCode === 'POPUP_BLOCKED_CROSS_ORIGIN' || err.customCode === 'IN_APP_BROWSER') && els.authGateEnvNote) {
+        const mirrorUrl = (FirebaseService && FirebaseService.SAME_ORIGIN_APP_URL) || 'https://pisa-coach-korat.web.app/';
+        els.authGateEnvNote.innerHTML =
+          '<strong>⚠️ เบราว์เซอร์นี้บล็อกหน้าต่างล็อกอิน Gmail:</strong><br>' +
+          '1) หากเปิดจาก LINE/Zoom ให้กด <code>⋮</code> / <code>...</code> มุมขวา แล้วเลือก <strong>เปิดใน Chrome / Safari</strong><br>' +
+          '2) หรือกดลิงก์ตรงสำหรับมือถือที่ไม่ติดข้อจำกัดเบราว์เซอร์: <a href="' +
+          mirrorUrl +
+          '" style="font-weight:700;color:#1d4ed8;">🌐 เปิดผ่าน pisa-coach-korat.web.app ↗</a>';
+        els.authGateEnvNote.classList.remove('hidden');
+      }
       showFeedback(err.message || 'ไม่สามารถเข้าสู่ระบบด้วย Gmail ได้', true);
     } finally {
       els.btnGmailLogin.disabled = false;

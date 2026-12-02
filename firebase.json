@@ -5,6 +5,18 @@
     "database": "(default)",
     "location": "asia-southeast1"
   },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "**/.*",
+      "test blueprint/**",
+      "*.gs",
+      "*.md"
+    ]
+  },
   "auth": {
     "providers": {
       "anonymous": true,

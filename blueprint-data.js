@@ -571,7 +571,7 @@
     }
   };
 
-  const APP_VERSION = 'v2.6.0 · Blueprint 2569';
+  const APP_VERSION = 'v2.6.1 · Blueprint 2569';
 
   const FORMAT_LABELS = {
     auto: 'ให้ AI วิเคราะห์รูปแบบข้อสอบอัตโนมัติ',

@@ -1,9 +1,16 @@
 (function (global) {
   'use strict';
 
+  const HOSTING_DOMAINS = ['pisa-coach-korat.web.app', 'pisa-coach-korat.firebaseapp.com'];
+  const SAME_ORIGIN_APP_URL = 'https://pisa-coach-korat.web.app/';
+
+  function isSameAuthOrigin() {
+    return Boolean(global.location && HOSTING_DOMAINS.includes(global.location.hostname));
+  }
+
   const FIREBASE_CONFIG = {
     apiKey: 'AIzaSyDiCVtmtGmUL4c5mJTRepLdR1tbPLaAlWI',
-    authDomain: 'pisa-coach-korat.firebaseapp.com',
+    authDomain: isSameAuthOrigin() ? global.location.hostname : 'pisa-coach-korat.firebaseapp.com',
     projectId: 'pisa-coach-korat',
     storageBucket: 'pisa-coach-korat.firebasestorage.app',
     messagingSenderId: '422157120349',
@@ -30,7 +37,7 @@
 
   function isInAppBrowser() {
     const ua = (global.navigator && global.navigator.userAgent) || '';
-    return /\b(Line|FBAN|FBAV|Instagram|MicroMessenger)\b/i.test(ua);
+    return /(Line\/|FBAN|FBAV|FB_IAB|Messenger|Instagram|MicroMessenger|Zoom|; wv\))/i.test(ua);
   }
 
   function isGoogleUser(user) {
@@ -383,7 +390,14 @@
 
   async function signInWithGmail() {
     if (isFileProtocol()) {
-      throw new Error('กรุณาเปิดผ่านลิงก์เว็บไซต์ (GitHub Pages หรือ localhost) เพื่อเข้าสู่ระบบด้วย Gmail');
+      throw new Error('กรุณาเปิดผ่านลิงก์เว็บไซต์ (https://pisa-coach-korat.web.app) เพื่อเข้าสู่ระบบด้วย Gmail');
+    }
+    if (isInAppBrowser()) {
+      const inAppErr = new Error(
+        'เบราว์เซอร์ในแอป (เช่น LINE / Zoom) บล็อกการล็อกอิน Google กรุณากดจุด 3 จุดมุมขวาบนแล้วเลือก "เปิดใน Chrome / Safari" ก่อนเข้าสู่ระบบครับ'
+      );
+      inAppErr.customCode = 'IN_APP_BROWSER';
+      throw inAppErr;
     }
     if (!auth || !global.firebase) {
       throw new Error('ระบบยืนยันตัวตนยังไม่พร้อมใช้งาน กรุณาโหลดหน้าเว็บใหม่อีกครั้ง');
@@ -403,8 +417,15 @@
       return null;
     } catch (err) {
       if (err.code === 'auth/popup-blocked') {
-        await auth.signInWithRedirect(provider);
-        return null;
+        if (isSameAuthOrigin()) {
+          await auth.signInWithRedirect(provider);
+          return null;
+        }
+        const blockedErr = new Error(
+          'เบราว์เซอร์ของคุณบล็อกหน้าต่างป๊อปอัป Google — กดปุ่ม "สลับไปลิงก์ตรงสำหรับมือถือ" ด้านล่าง หรืออนุญาตป๊อปอัปใน Chrome/Safari แล้วลองใหม่ครับ'
+        );
+        blockedErr.customCode = 'POPUP_BLOCKED_CROSS_ORIGIN';
+        throw blockedErr;
       }
       if (err.code === 'auth/unauthorized-domain') {
         throw new Error(
@@ -548,6 +569,8 @@
     adminDeleteMember,
     isGoogleUser,
     isInAppBrowser,
-    isFileProtocol
+    isFileProtocol,
+    isSameAuthOrigin,
+    SAME_ORIGIN_APP_URL
   };
 })(window);
