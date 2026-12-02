@@ -11,10 +11,13 @@
       "firebase.json",
       "firestore.rules",
       "firestore.indexes.json",
+      ".git/**",
+      ".firebase/**",
       "**/.*",
       "test blueprint/**",
       "*.gs",
-      "*.md"
+      "*.md",
+      "desktop.ini"
     ]
   },
   "auth": {
